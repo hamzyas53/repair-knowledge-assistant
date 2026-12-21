@@ -1,0 +1,35 @@
+{
+  "source_id": "synthetic-manual-wren",
+  "model_id": "FIC-WREN-630",
+  "label": "SYNTHETIC",
+  "pages": [
+    {
+      "physical_page": 1,
+      "issue_group": "double-feed",
+      "heading": "Multiple sheets picked up together",
+      "error_code": null,
+      "text": "When plain sheets feed together, clear the queued job and replace the stack with dry, flat sheets below the tray's fill line. Retry a single sheet first."
+    },
+    {
+      "physical_page": 2,
+      "issue_group": "paused",
+      "heading": "Paused-device status",
+      "error_code": "X17",
+      "text": "X17 means the device is paused from its front panel. Use Resume on the panel to allow queued jobs to continue. An active computer connection does not clear this pause."
+    },
+    {
+      "physical_page": 3,
+      "issue_group": "usb",
+      "heading": "USB connection mode",
+      "error_code": "U31",
+      "text": "U31 means USB printing is disabled in the connection selector. For a USB job, choose USB in Connections > Mode, then verify the computer lists the Wren before sending a proof."
+    },
+    {
+      "physical_page": 4,
+      "issue_group": "fit",
+      "heading": "Clipped labels in print preview",
+      "error_code": null,
+      "text": "If a label edge is cut off in preview, select Fit to Printable Area and verify the full border in the preview pane. Use a plain-sheet proof before printing labels."
+    }
+  ]
+}

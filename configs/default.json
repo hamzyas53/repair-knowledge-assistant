@@ -1,0 +1,9 @@
+{
+  "sources": "data/sources.json",
+  "questions": "data/evaluation/questions.jsonl",
+  "fingerprints": "data/fingerprints.json",
+  "chunking": {
+    "max_tokens": 180,
+    "overlap_tokens": 30
+  }
+}

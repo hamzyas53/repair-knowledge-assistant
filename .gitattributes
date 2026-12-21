@@ -1,0 +1,7 @@
+# Frozen corpus bytes must not be rewritten by Git on Windows.
+data/**/*.json text eol=lf
+data/**/*.jsonl text eol=lf
+data/*.json text eol=lf
+
+# Preserve PDF byte offsets on checkout.
+tests/fixtures/synthetic-guide.pdf binary

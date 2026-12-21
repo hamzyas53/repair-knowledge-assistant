@@ -1,0 +1,8 @@
+{
+  "data/evaluation/questions.jsonl": "12685dc2af448313fdaffa9fe69038bba60f089377a5ce777d086589deee256c",
+  "data/sources.json": "95f9e2352a5df88c3c47fc623c34c5b30a567ee463c368028ea8eeecccead088",
+  "data/synthetic/manuals/lark.json": "2cb65b5fecc56b832b5d33655919d9ed0e8629d18b13893da6226694d8cd10ff",
+  "data/synthetic/manuals/mica.json": "c2ce734e74e4347e8ba29150fb408ce80c1a590d61b2d3bdc2f200dcd6f89953",
+  "data/synthetic/manuals/wren.json": "83a52a6fe370b098bb2516ac36b71c7085bfdd7c504058ca958e556ed492589f",
+  "data/synthetic/tickets.jsonl": "f62cc62de66d0051b3088cdf5d1a956c4b14dc71cbdb8a77ea750058d05771a0"
+}

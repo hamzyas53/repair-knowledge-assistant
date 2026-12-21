@@ -1,0 +1,35 @@
+{
+  "source_id": "synthetic-manual-lark",
+  "model_id": "FIC-LARK-220",
+  "label": "SYNTHETIC",
+  "pages": [
+    {
+      "physical_page": 1,
+      "issue_group": "legal-size",
+      "heading": "Long sheets from the main tray",
+      "error_code": null,
+      "text": "For a Legal-size job, set the main tray to Legal and choose Legal in the print dialog. If the dialog still previews Letter, correct the document page size before sending the job."
+    },
+    {
+      "physical_page": 2,
+      "issue_group": "queue-address",
+      "heading": "Queue address mismatch",
+      "error_code": "X17",
+      "text": "X17 means the saved destination address differs from the current printer address. Compare the address on the Network Summary with the destination shown in the computer's printer settings."
+    },
+    {
+      "physical_page": 3,
+      "issue_group": "photo-quality",
+      "heading": "Photo quality preset",
+      "error_code": "Q08",
+      "text": "Q08 means the draft preset is active for the job. For washed-out photographs, select Photo Detail in the print dialog and preview one image before sending the whole batch."
+    },
+    {
+      "physical_page": 4,
+      "issue_group": "sleep-status",
+      "heading": "Standby display",
+      "error_code": null,
+      "text": "A slow blue pulse means the printer is in standby. Tap the screen once to wake the panel. A queued job may also wake it."
+    }
+  ]
+}

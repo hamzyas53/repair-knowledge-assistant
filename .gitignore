@@ -1,0 +1,17 @@
+.venv/
+.check-deps/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+build/
+dist/
+.env
+.env.*
+/data/public/
+*.pdf
+graphify-out/
+/artifacts/
+/phase-3-baseline-artifacts.zip
+!/tests/fixtures/synthetic-guide.pdf

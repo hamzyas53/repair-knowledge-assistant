@@ -1,0 +1,345 @@
+"""Phase 9 Gradio workspace. The command-line entry point binds only to loopback."""
+
+import argparse
+import sys
+from collections.abc import Callable, Iterator
+from concurrent.futures import Future, ThreadPoolExecutor
+from pathlib import Path
+from threading import Lock
+from typing import Literal
+
+import gradio as gr
+import uvicorn
+from fastapi import FastAPI, Request
+from fastapi.responses import Response
+
+from repair_assistant.config import RetrievalMode
+from repair_assistant.image_input import MAX_BYTES
+from repair_assistant.pipeline import Answer
+from repair_assistant.retrieval import SearchResult
+from repair_assistant.ui import (
+    EMPTY,
+    EXAMPLES,
+    MAX_IMAGE_PAYLOAD,
+    MAX_QUESTION,
+    STRATEGIES,
+    WORKING,
+    AnswerCall,
+    RuntimeUnavailable,
+    UIService,
+    fixture_backend,
+)
+
+ROOT = Path(__file__).resolve().parent
+APP_TITLE = "Repair Knowledge Assistant"
+QUEUE_SIZE = 4
+LIVE_TIMEOUT_SECONDS = 180
+UNSPECIFIED = "unspecified"
+PRIVATE = {"api_visibility": "private", "concurrency_id": "workspace"}
+Lookup = Callable[[str, str | None, RetrievalMode], Iterator[str]]
+LookupDecorator = Callable[[Lookup], Lookup]
+
+
+def on_kaggle() -> bool:
+    return sys.platform == "linux" and Path("/kaggle/input").is_dir()
+
+
+class HostedBackend:
+    """Use the notebook's model session, with one outstanding call even after timeout."""
+
+    def __init__(self, root: Path, timeout: float = LIVE_TIMEOUT_SECONDS) -> None:
+        self.root = root.resolve()
+        self.timeout = timeout
+        self.session: AnswerCall | None = None
+        self.pending: Future | None = None
+        self.lock = Lock()
+        self.worker = ThreadPoolExecutor(max_workers=1, thread_name_prefix="repair-hosted")
+
+    def _run(self, question: str, model: str | None, mode: RetrievalMode):
+        if self.session is None:
+            try:
+                from notebooks.demo_runtime import DemoSession
+
+                self.session = DemoSession(self.root).answer
+            except Exception as exc:
+                raise RuntimeUnavailable from exc
+        return self.session(question, model, mode)
+
+    def __call__(
+        self,
+        question: str,
+        model: str | None,
+        mode: RetrievalMode,
+    ) -> tuple[Answer, SearchResult | None]:
+        if not on_kaggle() or not self.root.is_relative_to(Path("/kaggle/working")):
+            raise RuntimeUnavailable
+        with self.lock:
+            if self.pending is not None and not self.pending.done():
+                raise TimeoutError
+            job = self.pending = self.worker.submit(self._run, question, model, mode)
+        return job.result(timeout=self.timeout)
+
+
+def make_service(mode: Literal["fixture", "live"] = "fixture", root: Path = ROOT) -> UIService:
+    fixture = mode == "fixture"
+    return UIService(
+        root, fixture_backend(root) if fixture else HostedBackend(root), fixture=fixture
+    )
+
+
+def create_workspace(
+    service: UIService,
+    *,
+    public_space: bool = False,
+    schedule: LookupDecorator | None = None,
+) -> gr.Blocks:
+    if service.fixture:
+        mode = "Fixture preview"
+        mode_help = (
+            "Predetermined examples use the answer and citation checks with fixed test inputs."
+        )
+    elif public_space:
+        mode = "Live mode · shared ZeroGPU"
+        mode_help = "If the Space is asleep, wait for it to wake. If free GPU time runs out, retry after the quota resets."
+    else:
+        mode = "Live mode · hosted compute required"
+        mode_help = "This mode requires a private eligible notebook runtime with the pinned models."
+    image_tools = service.fixture or not public_space
+    choices = [
+        (sorted(names - {key})[0] if names - {key} else key, key)
+        for key, names in service.models.items()
+    ]
+    choices.sort()
+
+    def lookup(question: str, model: str | None, strategy: RetrievalMode) -> Iterator[str]:
+        yield WORKING
+        yield service.lookup(question, None if model == UNSPECIFIED else model, strategy)
+
+    def lookup_image(model: str | None, code: str, strategy: RetrievalMode) -> Iterator[str]:
+        yield WORKING
+        yield service.lookup_code(model, code, strategy)
+
+    with gr.Blocks(title=APP_TITLE, analytics_enabled=False) as workspace:
+        gr.HTML(
+            f'<header class="masthead"><div class="masthead-inner">'
+            f'<div><p class="eyebrow">Printer documentation lookup</p><h1>{APP_TITLE}</h1>'
+            '<p class="masthead-intro">Find printer codes and settings, then check the source behind each claim.</p>'
+            f'</div><div class="mode-panel"><strong>{mode}</strong><p>{mode_help}</p></div></div></header>',
+            container=False,
+        )
+        with gr.Row(elem_id="workspace"):
+            with gr.Column(elem_id="lookup-panel"):
+                gr.HTML("<h2>Look up documentation</h2>", container=False)
+                question = gr.Textbox(
+                    label="Question",
+                    placeholder="What does X17 mean?",
+                    lines=3,
+                    max_lines=5,
+                    info=f"Up to {MAX_QUESTION} characters",
+                    html_attributes=gr.InputHTMLAttributes(autocomplete="off"),
+                    elem_id="question",
+                )
+                with gr.Row(elem_id="selectors"):
+                    model = gr.Dropdown(
+                        [("Unspecified", UNSPECIFIED), *choices],
+                        value=UNSPECIFIED,
+                        label="Printer model",
+                        filterable=False,
+                        interactive=True,
+                        elem_id="printer",
+                    )
+                    strategy = gr.Dropdown(
+                        list(STRATEGIES),
+                        value="dense",
+                        label="Retrieval strategy",
+                        filterable=False,
+                        interactive=True,
+                        elem_id="strategy",
+                    )
+                with gr.Row(elem_classes="actions"):
+                    submit = gr.Button("Look up", variant="primary", elem_id="submit")
+                    clear = gr.Button("Clear", elem_id="clear")
+                gr.HTML('<h3 class="example-heading">Example questions</h3>', container=False)
+                with gr.Row(elem_classes="examples"):
+                    for label, example, sample_model in EXAMPLES:
+                        gr.Button(label, size="sm").click(
+                            lambda q=example, m=sample_model: (q, m or UNSPECIFIED),
+                            outputs=[question, model],
+                            **PRIVATE,
+                        )
+                with gr.Accordion(
+                    "Read a synthetic label",
+                    open=False,
+                    elem_id="image-tools",
+                    visible=image_tools,
+                ):
+                    image_help = (
+                        "Use the built-in Mica label to try the OCR review flow with fixed suggestions."
+                        if service.fixture
+                        else "Choose an original synthetic label. PNG or JPEG, up to 5 MiB and 12 megapixels."
+                    )
+                    gr.HTML(f"<p>{image_help}</p>", container=False)
+                    if not service.fixture and image_tools:
+                        gr.HTML(
+                            '<label for="label-file">Synthetic label image</label>'
+                            '<input type="file" id="label-file" accept=".png,.jpg,.jpeg" '
+                            'aria-describedby="image-scope">'
+                            '<p id="image-scope">Use synthetic labels without serial numbers or customer data.</p>',
+                            container=False,
+                        )
+                    read = gr.Button(
+                        "Read sample label" if service.fixture else "Read label", size="sm"
+                    )
+                    notice = gr.Textbox(label="Image review", interactive=False)
+                    with gr.Row(elem_id="image-fields"):
+                        image_model = gr.Dropdown(
+                            choices,
+                            label="Model on label",
+                            filterable=False,
+                            interactive=True,
+                            value=None,
+                        )
+                        code = gr.Textbox(
+                            label="Error code on label",
+                            placeholder="e.g. N24",
+                            html_attributes=gr.InputHTMLAttributes(autocomplete="off"),
+                        )
+                    use_code = gr.Button("Confirm model and code & look up", size="sm")
+                gr.HTML(
+                    '<p class="privacy-note">Use synthetic examples. Keep private tickets, serial numbers '
+                    "and customer information out of questions and images.</p>",
+                    container=False,
+                )
+            with gr.Column(elem_id="answer-panel"):
+                answer = gr.HTML(EMPTY, container=False, elem_id="answer")
+        gr.HTML(
+            '<footer class="workspace-footer">Fictional manuals and service tickets'
+            "<span>Documentation lookup for user-facing printer issues</span></footer>",
+            container=False,
+        )
+        gr.on(
+            [submit.click, question.submit],
+            schedule(lookup) if schedule is not None else lookup,
+            [question, model, strategy],
+            answer,
+            show_progress="minimal",
+            **PRIVATE,
+        )
+        clear.click(
+            lambda: ("", UNSPECIFIED, "dense", EMPTY, "", None, ""),
+            outputs=[question, model, strategy, answer, notice, image_model, code],
+            js="""() => {
+                const input = document.querySelector("#label-file");
+                if (input) input.value = "";
+                return [];
+            }""",
+            **PRIVATE,
+        )
+        if service.fixture:
+            read.click(
+                lambda: service.read_image("sample"), outputs=[notice, image_model, code], **PRIVATE
+            )
+        elif image_tools:
+            payload = gr.Textbox(visible=False)
+            read.click(
+                service.read_image,
+                payload,
+                [notice, image_model, code],
+                js="""
+                async () => {
+                    const input = document.querySelector("#label-file");
+                    const file = input.files[0];
+                    input.value = "";
+                    if (!file) return [""];
+                    const ext = file.name.split(".").at(-1).toLowerCase();
+                    if (!["png", "jpg", "jpeg"].includes(ext)) return [""];
+                    if (file.size > MAX_BYTES) return ["too-large"];
+                    const encoded = await new Promise(resolve => {
+                        const reader = new FileReader();
+                        reader.onerror = () => resolve("");
+                        reader.onload = () => resolve(reader.result.split(",")[1]);
+                        reader.readAsDataURL(file);
+                    });
+                    return [ext + ":" + encoded];
+                }
+                """.replace("MAX_BYTES", str(MAX_BYTES)),
+                **PRIVATE,
+            )
+        if image_tools:
+            use_code.click(
+                lookup_image,
+                [image_model, code, strategy],
+                answer,
+                show_progress="minimal",
+                **PRIVATE,
+            )
+    return workspace.queue(max_size=QUEUE_SIZE, default_concurrency_limit=1, api_open=False)
+
+
+def create_server(
+    service: UIService,
+    *,
+    public_space: bool = False,
+    schedule: LookupDecorator | None = None,
+) -> FastAPI:
+    server = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+    request_limit = 8192 if public_space else MAX_IMAGE_PAYLOAD + 4096
+
+    @server.get("/healthz")
+    def health() -> dict[str, str]:
+        return {"status": "ready", "mode": "fixture" if service.fixture else "live"}
+
+    @server.middleware("http")
+    async def request_bounds(request: Request, call_next):
+        path = request.url.path.rstrip("/")
+        if path.endswith(("/upload", "/upload_progress")):
+            return Response(status_code=404)
+        if public_space and path.startswith(
+            ("/gradio_api/file", "/gradio_api/proxy", "/file=", "/proxy=")
+        ):
+            return Response(status_code=404)
+        if request.method == "POST":
+            length = request.headers.get("content-length", "")
+            if not length.isascii() or not length.isdecimal():
+                return Response(status_code=411)
+            if len(length) > 8 or int(length) > request_limit:
+                return Response(status_code=413)
+        return await call_next(request)
+
+    return gr.mount_gradio_app(
+        server,
+        create_workspace(service, public_space=public_space, schedule=schedule),
+        path="/",
+        show_error=False,
+        blocked_paths=[str(service.root.resolve())],
+        max_file_size=MAX_BYTES,
+        css=(ROOT / "ui.css").read_text(encoding="utf-8"),
+        footer_links=[],
+        run_history=False,
+        enable_monitoring=False,
+        ssr_mode=False,
+        theme=gr.themes.Base(
+            font=("Segoe UI", "system-ui", "sans-serif"),
+            font_mono=("Cascadia Mono", "ui-monospace", "monospace"),
+        ),
+    )
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--mode", choices=["fixture", "live"], default="fixture")
+    parser.add_argument("--port", type=int, default=7860)
+    args = parser.parse_args()
+    if on_kaggle():
+        parser.error("Use the notebook interface for hosted execution.")
+    uvicorn.run(
+        create_server(make_service(args.mode)),
+        host="127.0.0.1",
+        port=args.port,
+        access_log=False,
+        log_level="warning",
+    )
+
+
+if __name__ == "__main__":
+    main()

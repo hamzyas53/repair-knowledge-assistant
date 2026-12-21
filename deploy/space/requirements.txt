@@ -1,0 +1,11 @@
+# Space runtime. The ZeroGPU base supplies a CUDA-enabled PyTorch build.
+# The bundle generator prepends the shared dependencies.
+chromadb==1.5.5
+kernels==0.19.3
+pydantic==2.12.5
+safetensors==0.8.0
+sentence-transformers==5.2.2
+spaces==0.52.1
+tokenizers==0.23.3
+torch>=2.8,<2.14
+transformers==5.27.1

@@ -1,0 +1,76 @@
+# Phase 10 checkpoint
+
+**Public app running on free ZeroGPU with the abstention fix.** The reviewed `answer_v2` bundle is live. The latest browser retest was blocked by Hugging Face's ZeroGPU runs limit. The earlier revision's live results and the fixed revision's offline results are recorded below.
+
+## Package and evidence
+
+- `artifacts/phase-10/space.zip` is a deterministic review archive. It includes standalone Space metadata, separate runtime and preview requirements, an integrity manifest, the shared Gradio workspace, the text pipeline, the exact four approved synthetic sources, and one original label sample for loopback. It excludes public-manual candidates, held-out cases, logs and generated indexes.
+- The Space runtime requires explicit live mode and a matching ZeroGPU Space identity. The Qwen adapter can prepare its pinned weights before the provider forks its GPU worker. Each worker uses the existing notebook session to reconstruct and reopen its own embedded index. The public workspace avoids image uploads. The loopback fixture and private notebook OCR remain available.
+- [Deployment review](../docs/deployment.md) records dated official sources, account constraints, publication scope, startup and verification instructions. [Portfolio evidence](../docs/portfolio.md) records the résumé bullet, interview explanation, measured notebook probes and architecture.
+- The published CPU benchmark stays tied to its original runtime, corpus and holdout. The deployed Space has different package versions and CUDA device selection. The hosted smoke outcomes are recorded separately.
+
+## Recorded verification
+
+| Command | Outcome |
+| --- | --- |
+| `./.venv/Scripts/python.exe -m deploy.make_space_bundle` | Built the 32-member review ZIP with SHA-256 `5436eabeaa247520f8cb48e691cf493cdb8f9d8b5a461ec4f210931ad9ebe867`. The regression rebuilt it byte-for-byte, inspected member names and permissions, and rejected modified source and release bytes. A separate scan found zero matching machine paths, private keys or access token patterns. |
+| `./.check-deps/phase-10-preview/Scripts/python.exe -m pip install -r deploy/space/requirements-preview.txt --disable-pip-version-check --no-input`, then `-m pip check` | Clean Windows Python 3.11.9 installation of the preview dependencies. No broken requirements. The extracted `space.py --check` returned `Bundle verified (fixture).` |
+| `space.py --port <ephemeral-port>` from the extracted ZIP with the clean environment | `/healthz` returned `ready/fixture`. Isolated Chrome displayed the fixture label, the cited X17 answer and the missing-specification abstention. The verification stopped its loopback server. |
+| `uv pip compile deploy/space/requirements.txt --python-version 3.12.12 --python-platform x86_64-manylinux_2_28 --only-binary :all: --no-python-downloads --no-header --no-annotate --output-file artifacts/phase-10/linux-resolution.txt` | The initial resolve found that Tokenizers 0.23.1 capped the Hub below 2.0. Tokenizers 0.23.3 resolved with Gradio 6.34.0 and Transformers 5.27.1. The final Linux wheel metadata dry run resolved 140 packages, including Torch 2.13.0 in the allowed range. The resolver warned that it used Python 3.12.10 for build-dependency planning. No dependencies were built in this binary-only run. |
+| `$env:REPAIR_UI_BROWSER='chrome'`, then `./.check-deps/ui-env/Scripts/python.exe -m pytest -q --tb=short` | **172 passed, 2 skipped** in 46.37 s. The skips require neural runtime access. The 32 warnings were Gradio queue-reporting deprecations from Pandas. The suite includes the Phase 9 Chrome paths and the new release configuration, worker, scope and transport tests. |
+| `./.venv/Scripts/python.exe -m ruff check .`, `./.venv/Scripts/python.exe -m ruff format --check app.py deploy tests/test_space_bundle.py`, and `./.venv/Scripts/python.exe -m repair_assistant.cli validate-data` | Passed. All six frozen fingerprints matched. |
+
+Graphify queried the local code graph with `query 'DemoSession build_index open_index MiniLMEncoder QwenGenerator CrossEncoderReranker answer_question fixture_backend' --budget 650` and verified the call path in source. After the generator lifecycle change, ran `update src/repair_assistant --no-cluster`, `cluster-only src/repair_assistant --graph graphify-out/graph.json --no-label --no-viz`, and `diagnose multigraph --graph graphify-out/graph.json` from the project's Graphify interpreter. The report has 321 nodes, 763 edges and 12 communities. Diagnostics found zero missing or dangling endpoints and 51 collapsed relation variants. The binary reports a version mismatch with the installed skill. The graph and test tooling are outside the release archive.
+
+## Public verification
+
+The [public Space repository](https://huggingface.co/spaces/hmzysn/repair-knowledge-assistant) was created as public Gradio on **ZeroGPU Free**. The owner authorized the CLI as `hmzysn`. An authenticated SDK check confirmed requested hardware `zero-a10g`, public visibility and both live runtime variables. The upload checked all 32 archive members against their manifest, then submitted one revision based on the initial commit. The Hub returned revision `f14b12b71f8194c7f297e005cc864494a9b1a104`. The reviewed bundle retained SHA-256 `5436eabeaa247520f8cb48e691cf493cdb8f9d8b5a461ec4f210931ad9ebe867`.
+
+Revision `f14b12b` reported `BUILD_ERROR` because the builder mounted only the top-level requirements file. Its build command also pinned `spaces==0.52.1` and installed Gradio with the MCP extra. The generated requirements were flattened and the Space-specific Pydantic pin set to 2.12.5. The revised Linux metadata dry run resolved 150 packages with those exact builder extras. Ruff passed and the Windows core suite recorded 167 passed and seven optional or hosted skips. The packaging-only ZIP has SHA-256 `0238c90407f6becfc175f179a3e7dffb43c5fcb30305aaf8bd9cb6100a065ccf`. A byte comparison against the reviewed ZIP confirmed only `requirements.txt` and `bundle-manifest.json` changed. Both were applied in revision `b96991a0dedc7cd3c0f4474f0188788dde0f8075` on free ZeroGPU.
+
+The SDK subsequently reported `RUNNING` with active and requested hardware `zero-a10g` at that revision. In a fresh anonymous browser, the [live app](https://hmzysn-repair-knowledge-assistant.hf.space/) answered Lark 220 X17 in Dense mode. CITE-4 opened the synthetic manual on physical page 2, and CITE-1 through CITE-3 opened tickets LARK-06, LARK-09 and LARK-07. The pipeline reported 3,077.5 ms. An unspecified-model X17 query asked which printer model the reader meant.
+
+The missing-specification probe acquired a GPU and completed in 2,659.9 ms. It returned invented depth and capacity figures with citations to page 1 and tickets LARK-03 and LARK-01. Expanding the passages showed they concerned paper size and contained neither figure. Citation navigation and live inference passed. Reliable abstention remains unverified. The original measured benchmark and generation behavior were left intact. [Live verification and limitations](../docs/deployment.md#live-verification)
+
+## Abstention fix
+
+The local candidate uses `answer_v2`. After JSON and citation validation, the shared answer pipeline requires each claim to match a complete body sentence in every passage it cites, ignoring whitespace differences. If any claim fails, the pipeline returns `insufficient_evidence` with reason `unsupported_claim` and no displayed claims. Model clarification uses the app's fixed question. The Space, notebook and CLI use the same check.
+
+The offline regression used the three cited synthetic passages from the failed live probe and a fixed reply containing invented dimensions and capacity. Before the fix it reproduced `answered` with all three IDs valid. With the fix it returned the new abstention status. The tests also exercise a partially grounded reply, a quote cited to the wrong passage, a sentence fragment, chunk metadata, and a supported X17 answer with expandable sources.
+
+The punctuation-based sentence check is intentionally conservative. It can reject supported paraphrases, answers requiring synthesis, and sentences at evidence-window boundaries. The model still selects which sentences address a question, so even a verified quotation can be irrelevant. The frozen `answer_v1` benchmark and its measurements remain historical.
+
+| Offline command | Outcome |
+| --- | --- |
+| `./.venv/Scripts/python.exe -m pytest -q tests/test_pipeline.py -k tray_depth --tb=short` | Reproduced the failure before the implementation with three valid citation IDs and an `answered` result. |
+| `./.venv/Scripts/python.exe -m pytest -q tests/test_pipeline.py tests/test_generation.py tests/test_ui.py --tb=short` | 68 passed after the fix. |
+| `./.venv/Scripts/python.exe -m pytest -q --tb=short` | 175 passed, seven skips for optional UI and hosted runtimes. |
+| `./.check-deps/ui-env/Scripts/python.exe -m pytest -q --tb=short -o faulthandler_timeout=45` with `REPAIR_UI_BROWSER=chrome` | **180 passed, two hosted skips** in 29.10 s. The Chrome test confirmed a valid-citation hallucination renders insufficient evidence and zero claims. Gradio queue reporting emitted 34 Pandas deprecation warnings. |
+| `./.venv/Scripts/python.exe -m ruff check .` and `./.venv/Scripts/python.exe -m ruff format --check app.py deploy src/repair_assistant/ui.py tests/test_ui.py tests/test_ui_browser.py tests/test_space_bundle.py` | Passed. The initial format check flagged a long browser assertion, which was reformatted. |
+| `./.venv/Scripts/python.exe -m repair_assistant.cli validate-data` | Passed with all six frozen fingerprints verified. |
+| `./.venv/Scripts/python.exe -m deploy.make_space_bundle --output artifacts/phase-10/space-grounded.zip` | Built a 32-member review ZIP with SHA-256 `6c1273a2ec873ba583527660b3acf6ec83d12a44f30e3e21a4cd45f2fb3bfeca`. Compared with the published archive, it replaces the prompt and changes generation, validation, fixture replies and the manifest. Source and dependency bytes match the published archive. |
+| `./.check-deps/phase-10-preview/Scripts/python.exe -m pip check` and `space.py --check` from the extracted review ZIP using that interpreter | Dependencies passed and startup printed `Bundle verified (fixture).` The extracted app's fixture lookup rendered the cited X17 answer, model clarification and missing-specification abstention. |
+
+The pytest runs set `HF_HUB_OFFLINE=1` and `TRANSFORMERS_OFFLINE=1`. The Chrome run also set `GRADIO_ANALYTICS_ENABLED=False` and used local loopback access. The initial sandboxed UI suite stalled in Windows `socketpair` during Gradio startup and was stopped. The first loopback run reached Chrome and found the N24 text in both the displayed claim and its evidence panel. Scoping the browser assertion to the displayed claim resolved the failure.
+
+Graphify queried the existing project graph with `query 'answer claim citation evidence parse prompt' --budget 1400`. The incremental refresh used the Graphify interpreter recorded in `graphify-out/.graphify_python` and ran `update src/repair_assistant --no-cluster` with `GRAPHIFY_OUT` and `XDG_CONFIG_HOME` set to the absolute local `graphify-out` directory for the process. The first attempt hit a sandbox denial on the global Git ignore file. A retry wrote to the tool's default output under the source directory. The final run used the original graph and re-extracted three changed modules plus dependencies across 19 scanned Python files. Ran `cluster-only src/repair_assistant --graph graphify-out/graph.json --no-label --no-viz`, `diagnose multigraph --graph graphify-out/graph.json` and `query 'quotable sentences answer question' --budget 450`. The refreshed report has 324 nodes, 768 edges and 14 communities, with zero missing or dangling endpoints and 50 collapsed relation variants. The binary is 0.9.131 and the installed skill is 0.9.112.
+
+## Abstention fix release
+
+The owner approved publishing `space-grounded.zip` to the existing public Space. The authenticated Hugging Face SDK verified account `hmzysn`, the live-mode variables, active and requested hardware `zero-a10g`, the approved archive SHA-256 and its 32 member hashes. It submitted the changed archive members and removed the superseded prompt in one parent-checked commit on `main`. The Hugging Face revision is [299b473](https://huggingface.co/spaces/hmzysn/repair-knowledge-assistant/commit/299b473d5f5212acea5184c439921a1ac5313d4d). The repository file list matches the 32 reviewed members plus the Hub's `.gitattributes`. The release used the existing free ZeroGPU allocation. [Hugging Face ZeroGPU hosting](https://huggingface.co/docs/hub/en/spaces-zerogpu#using-and-hosting-zerogpu-spaces)
+
+`HfApi.create_commit` used parent `b96991a0dedc7cd3c0f4474f0188788dde0f8075`. An anonymous `HfApi.list_repo_tree` check at the new revision matched all 32 remote object hashes to the corresponding archive bytes. The SDK reported `RUNNING` at 13:10 UTC on 2026-12-21. A fresh headless Chrome session driven by Playwright loaded the public form and received HTTP 200 and `{"status":"ready","mode":"live"}` from `/healthz`.
+
+### Live probes on the published fix
+
+Each probe used Dense retrieval and the app's visible example and **Look up** controls in the same anonymous Chrome session. Each initial request reached the 110-second browser wait limit while the result panel still displayed **Answer & evidence**.
+
+| Probe | Model | Observed result |
+| --- | --- | --- |
+| What does X17 mean? | Lark 220 | No answer or citations displayed. The diagnostic retry captured the ZeroGPU runs-limit message. |
+| What does X17 mean? | Unspecified | No model clarification displayed. |
+| How deep is the Lark 220 with its trays closed? | Lark 220 | No answer or abstention displayed. |
+
+The diagnostic retry at 13:16 UTC showed HTTP 200 from Gradio's queue endpoints followed by the visible Hugging Face error **You have exceeded your ZeroGPU runs limit**. The browser run was stopped after observing that limit. The three live outcomes and pipeline timings remain unverified. The offline abstention regression and the historical benchmark results retain their recorded scope.
+
+A device-local Codex follow-up is scheduled to start on 2026-12-22 at 18:50 India Standard Time (13:20 UTC) on revision `299b473d5f5212acea5184c439921a1ac5313d4d`. The first check is more than 24 hours after the last observed limit message. If the provider still limits requests, later checks resume only the outstanding probes. The follow-up will record whether the tray-depth result shows **Insufficient evidence** with zero displayed claims and stop once all three live outcomes are recorded. [Hugging Face daily quota](https://huggingface.co/docs/hub/en/spaces-zerogpu#usage-tiers)

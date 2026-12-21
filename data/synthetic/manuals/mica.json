@@ -1,0 +1,35 @@
+{
+  "source_id": "synthetic-manual-mica",
+  "model_id": "FIC-MICA-410",
+  "label": "SYNTHETIC",
+  "pages": [
+    {
+      "physical_page": 1,
+      "issue_group": "alignment",
+      "heading": "Skewed plain-paper output",
+      "error_code": null,
+      "text": "If the left margin angles across the sheet, square the stack and slide the tray guides to the edges without pinching the paper. Start with a single-page proof."
+    },
+    {
+      "physical_page": 2,
+      "issue_group": "media-profile",
+      "heading": "Card stock media profile",
+      "error_code": "X17",
+      "text": "X17 means the chosen media profile does not match the tray profile. For loaded card stock, select Card Stock in the print dialog and set the tray profile to Card Stock."
+    },
+    {
+      "physical_page": 3,
+      "issue_group": "discovery",
+      "heading": "Nearby printer discovery",
+      "error_code": "N24",
+      "text": "N24 means discovery is disabled on this printer. To appear in the nearby-device picker, turn on discovery in Network > Visibility. This setting does not change the printer's queue address."
+    },
+    {
+      "physical_page": 4,
+      "issue_group": "density",
+      "heading": "Dark text on proofs",
+      "error_code": null,
+      "text": "For overly dark text on otherwise clear output, choose Reduce Density in the print dialog and compare one proof against the previous sheet."
+    }
+  ]
+}

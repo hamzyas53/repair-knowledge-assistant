@@ -1,0 +1,165 @@
+[
+  {
+    "source_id": "synthetic-manual-lark",
+    "title": "Lark 220 office printer guide (SYNTHETIC)",
+    "source_kind": "synthetic_manual",
+    "model_ids": [
+      "FIC-LARK-220"
+    ],
+    "model_aliases": {
+      "FIC-LARK-220": [
+        "Lark 220"
+      ]
+    },
+    "url": null,
+    "revision": "1.0.0",
+    "checksum": "2cb65b5fecc56b832b5d33655919d9ed0e8629d18b13893da6226694d8cd10ff",
+    "local_path": "data/synthetic/manuals/lark.json",
+    "permission_note": "Original fictional fixture authored for this project and approved for redistribution.",
+    "redistribution_allowed": true,
+    "status": "approved",
+    "metadata_reference_urls": []
+  },
+  {
+    "source_id": "synthetic-manual-mica",
+    "title": "Mica 410 office printer guide (SYNTHETIC)",
+    "source_kind": "synthetic_manual",
+    "model_ids": [
+      "FIC-MICA-410"
+    ],
+    "model_aliases": {
+      "FIC-MICA-410": [
+        "Mica 410"
+      ]
+    },
+    "url": null,
+    "revision": "1.0.0",
+    "checksum": "c2ce734e74e4347e8ba29150fb408ce80c1a590d61b2d3bdc2f200dcd6f89953",
+    "local_path": "data/synthetic/manuals/mica.json",
+    "permission_note": "Original fictional fixture authored for this project and approved for redistribution.",
+    "redistribution_allowed": true,
+    "status": "approved",
+    "metadata_reference_urls": []
+  },
+  {
+    "source_id": "synthetic-manual-wren",
+    "title": "Wren 630 office printer guide (SYNTHETIC)",
+    "source_kind": "synthetic_manual",
+    "model_ids": [
+      "FIC-WREN-630"
+    ],
+    "model_aliases": {
+      "FIC-WREN-630": [
+        "Wren 630"
+      ]
+    },
+    "url": null,
+    "revision": "1.0.0",
+    "checksum": "83a52a6fe370b098bb2516ac36b71c7085bfdd7c504058ca958e556ed492589f",
+    "local_path": "data/synthetic/manuals/wren.json",
+    "permission_note": "Original fictional fixture authored for this project and approved for redistribution.",
+    "redistribution_allowed": true,
+    "status": "approved",
+    "metadata_reference_urls": []
+  },
+  {
+    "source_id": "synthetic-tickets",
+    "title": "Office printer incident records (SYNTHETIC)",
+    "source_kind": "synthetic_tickets",
+    "model_ids": [
+      "FIC-LARK-220",
+      "FIC-MICA-410",
+      "FIC-WREN-630"
+    ],
+    "model_aliases": {
+      "FIC-LARK-220": [
+        "Lark 220"
+      ],
+      "FIC-MICA-410": [
+        "Mica 410"
+      ],
+      "FIC-WREN-630": [
+        "Wren 630"
+      ]
+    },
+    "url": null,
+    "revision": "1.0.0",
+    "checksum": "f62cc62de66d0051b3088cdf5d1a956c4b14dc71cbdb8a77ea750058d05771a0",
+    "local_path": "data/synthetic/tickets.jsonl",
+    "permission_note": "Original fictional incidents authored for this project and approved for redistribution.",
+    "redistribution_allowed": true,
+    "status": "approved",
+    "metadata_reference_urls": []
+  },
+  {
+    "source_id": "public-epson-xp4200-guide",
+    "title": "User's Guide - XP-4200/XP-4205",
+    "source_kind": "public_manual",
+    "model_ids": [
+      "EPSON-XP-4200",
+      "EPSON-XP-4205"
+    ],
+    "model_aliases": {
+      "EPSON-XP-4200": [
+        "XP-4200"
+      ],
+      "EPSON-XP-4205": [
+        "XP-4205"
+      ]
+    },
+    "url": "https://files.support.epson.com/docid/cpd6/cpd62196.pdf",
+    "revision": "CPD-62196R3 (12/24)",
+    "checksum": null,
+    "local_path": null,
+    "permission_note": "Official text-based PDF. The guide's copyright notice requires prior written permission for reproduction and retrieval-system storage. Excluded from this corpus because permission has not been obtained.",
+    "redistribution_allowed": false,
+    "status": "excluded",
+    "metadata_reference_urls": [
+      "https://files.support.epson.com/docid/cpd6/cpd62196.pdf"
+    ]
+  },
+  {
+    "source_id": "public-brother-hll2405w-guide",
+    "title": "Online User's Guide for HL-L2400D / HL-L2405W / HL-L2420DW / HL-L2460DW / HL-L2460DWXL / HL-L2865DW",
+    "source_kind": "public_manual",
+    "model_ids": [
+      "BROTHER-HL-L2400D",
+      "BROTHER-HL-L2405W",
+      "BROTHER-HL-L2420DW",
+      "BROTHER-HL-L2460DW",
+      "BROTHER-HL-L2460DWXL",
+      "BROTHER-HL-L2865DW"
+    ],
+    "model_aliases": {
+      "BROTHER-HL-L2400D": [
+        "HL-L2400D"
+      ],
+      "BROTHER-HL-L2405W": [
+        "HL-L2405W"
+      ],
+      "BROTHER-HL-L2420DW": [
+        "HL-L2420DW"
+      ],
+      "BROTHER-HL-L2460DW": [
+        "HL-L2460DW"
+      ],
+      "BROTHER-HL-L2460DWXL": [
+        "HL-L2460DWXL"
+      ],
+      "BROTHER-HL-L2865DW": [
+        "HL-L2865DW"
+      ]
+    },
+    "url": "https://support.brother.com/g/s/id/htmldoc/printer/cv_hll2460dw/use/PDF/PDF.pdf",
+    "revision": "Version A (en-US guide page)",
+    "checksum": null,
+    "local_path": null,
+    "permission_note": "Official text-based PDF linked from the Version A web guide. Brother's website terms restrict reuse outside personal use without prior permission. Portfolio corpus and hosted processing permission are unconfirmed and pending user review and rights clearance.",
+    "redistribution_allowed": false,
+    "status": "pending",
+    "metadata_reference_urls": [
+      "https://support.brother.com/g/s/id/htmldoc/printer/cv_hll2460dw/use/index.html?c=us&lang=en&prod=hll2405w_us",
+      "https://support.brother.com/g/s/common/us/us/en/legal.html"
+    ]
+  }
+]
