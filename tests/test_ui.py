@@ -50,7 +50,12 @@ def test_fixture_mode_uses_shared_claim_and_source_contract(mode):
     ],
 )
 def test_ui_displays_pipeline_failures_without_claims(hits, approved, fake_reply, heading):
-    answer = invoke(approved, hits, generator=FakeGenerator(fake_reply))
+    answer = invoke(
+        approved,
+        hits,
+        generator=FakeGenerator(fake_reply),
+        question="How deep is the Lark 220 with its trays closed?",
+    )
     result = result_for(hits, LARK)
     html = render_answer(answer, result, approved, fixture=True)
     assert heading in html and "private" not in html and "CITE-" not in html

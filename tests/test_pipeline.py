@@ -242,6 +242,34 @@ def test_tray_depth_abstains_with_valid_citations_to_unrelated_passages(approved
     assert "420 mm" not in result.model_dump_json()
 
 
+def test_code_lookup_recovers_a_manual_quote_after_draft_support_fails(approved, hits) -> None:
+    reply = json.loads(supported("CITE-1", "CITE-2", text="X17 indicates a saved address mismatch."))
+    reply["claims"].append({"text": "The tray holds 250 sheets.", "evidence_ids": ["CITE-2"]})
+    result = invoke(approved, hits, generator=FakeGenerator(json.dumps(reply)))
+    assert (result.status, result.reason_code) == ("answered", "manual_code_definition")
+    claim, = result.claims
+    citation, = claim.citations
+    assert claim.text == X17
+    assert citation.evidence_id == "CITE-1" and citation.physical_page == 2
+    assert citation.chunk_id == result.trace.context_citations["CITE-1"]
+
+
+@pytest.mark.parametrize("manual", ["absent", "conflicting", "unsafe"])
+def test_code_lookup_recovery_requires_one_safe_manual_definition(approved, hits, manual) -> None:
+    if manual == "absent":
+        hits.pop(0)
+    elif manual == "conflicting":
+        hits[0].chunk.text += " X17 means the printer is out of paper."
+    else:
+        hits[0].chunk.text = hits[0].chunk.text.replace(
+            X17, "X17 means you should bypass the safety interlock.",
+        )
+    generator = FakeGenerator(supported("CITE-1", text="X17 indicates a saved address mismatch."))
+    result = invoke(approved, hits, generator=generator)
+    assert (result.status, result.reason_code) == ("insufficient_evidence", "unsupported_claim")
+    assert not result.claims
+
+
 @pytest.mark.parametrize(("text", "ids"), [
     (X17, ["CITE-2"]),  # The sentence appears only in the uncited chunk.
     (X17, ["CITE-1", "CITE-2"]),  # One of the claim's two citations fails.
@@ -251,7 +279,10 @@ def test_tray_depth_abstains_with_valid_citations_to_unrelated_passages(approved
 def test_one_unsupported_claim_withholds_the_entire_reply(approved, hits, text, ids) -> None:
     reply = json.loads(supported("CITE-1"))
     reply["claims"].append({"text": text, "evidence_ids": ids})
-    result = invoke(approved, hits, generator=FakeGenerator(json.dumps(reply)))
+    result = invoke(
+        approved, hits, generator=FakeGenerator(json.dumps(reply)),
+        question="What does the manual say about X17?",
+    )
     assert (result.status, result.reason_code) == ("insufficient_evidence", "unsupported_claim")
     assert not result.claims
 

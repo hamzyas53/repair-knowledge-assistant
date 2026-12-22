@@ -86,3 +86,20 @@ On 2026-12-22, the Hub returned revision `299b473d5f5212acea5184c439921a1ac5313d
 | What does X17 mean? | Unspecified | 13:24:25 | **Clarification needed.** The app asked “Which printer model is this for?” | 0 | 0.3 ms |
 
 The tray-depth result confirms the abstention fix for this live probe. The Lark X17 result shows that the same release can withhold an answer even when the corpus contains relevant evidence. These three observations are separate from the frozen Kaggle benchmark.
+
+### Local fix for false abstention
+
+The public X17 retest displayed the message issued when at least one generated claim failed to match a complete sentence in every cited passage. The app does not expose the raw draft, so the specific wording or citation responsible is unknown.
+
+When that check rejects a draft for a bare “What does [code] mean?” or “What does error code [code] mean?” question, the local candidate looks for a unique complete definition in the prompt's approved synthetic manual passages for the selected model and exact code. It returns only the manual's sentence and its verified citation, with reason `manual_code_definition`. Missing, conflicting, or unsafe definitions leave the reply withheld. The fallback handles this narrow lookup pattern. It depends on the manual passage reaching the prompt.
+
+| Command | Outcome |
+| --- | --- |
+| `./.venv/Scripts/python.exe -m pytest -q tests/test_pipeline.py tests/test_ui.py tests/test_space_bundle.py --tb=short` | 64 passed and one optional UI skip. The recovery discarded a paraphrase with valid citation IDs and an invented capacity, then returned only the Lark page 2 definition. Separate cases verified abstention for absent, conflicting, or unsafe manual definitions. |
+| `./.check-deps/ui-env/Scripts/python.exe -m pytest -q --tb=short -o faulthandler_timeout=45` | 184 passed and two hosted skips in 39.84 s. With `HF_HUB_OFFLINE=1`, `TRANSFORMERS_OFFLINE=1`, `GRADIO_ANALYTICS_ENABLED=False`, and `REPAIR_UI_BROWSER=chrome`, the browser test opened the recovered manual citation and verified the tray-depth result displayed zero claims. Gradio emitted 38 queue-reporting deprecation warnings. |
+| `./.venv/Scripts/python.exe -m ruff check .`, `./.venv/Scripts/python.exe -m ruff format --check tests/test_ui.py tests/test_ui_browser.py`, and `./.venv/Scripts/python.exe -m repair_assistant.cli validate-data` | Passed. The initial format check flagged one argument list, which was reformatted. All six data fingerprints matched. |
+| `./.venv/Scripts/python.exe -m deploy.make_space_bundle --output artifacts/phase-10/space-code-definition.zip` | Built and checked the 32-member archive with SHA-256 `ba11b3bc776d144207f59644a41b85c7ce28319660b449e5208d526ae4d12b31`. The published archive comparison found changes only in `repair_assistant/pipeline.py` and `bundle-manifest.json`. Running `space.py --check` from the extracted ZIP with the preview environment returned `Bundle verified (fixture).` |
+
+Graphify queried `answer question quotable sentences prepare prompt ranked hits` at budget 900. The existing graph was refreshed with `update src/repair_assistant --no-cluster` and `cluster-only src/repair_assistant --graph graphify-out/graph.json --no-label --no-viz`. The report contains 325 nodes, 769 edges and 14 communities. `diagnose multigraph --graph graphify-out/graph.json` found no missing or dangling endpoints and 51 relation-variant groups. The installed skill and binary still report a version mismatch.
+
+The owner approved pushing the source changes to GitHub. Publishing the candidate to Hugging Face awaits separate approval. The public Space runs revision `299b473`. The live retest will cover the selected-model X17 citation, shared-code clarification, and tray-depth abstention.

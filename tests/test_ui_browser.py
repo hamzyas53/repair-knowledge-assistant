@@ -251,6 +251,10 @@ def test_browser_upload_and_failures_use_injected_pipeline(
             reply = supported("CITE-1", text="The printer is 420 mm deep.")
             answer = invoke(approved, hits, generator=FakeGenerator(reply), question=question)
             return answer, result_for(hits, LARK)
+        if question == "What does X17 mean?":
+            reply = supported("CITE-1", "CITE-2", text="X17 indicates a saved address mismatch.")
+            answer = invoke(approved, hits, generator=FakeGenerator(reply), question=question)
+            return answer, result_for(hits, LARK)
         return fixture(question, model, mode)
 
     monkeypatch.setattr("repair_assistant.ui.tesseract_ocr", fixture_ocr)
@@ -294,4 +298,19 @@ def test_browser_upload_and_failures_use_injected_pipeline(
     expect(heading).to_have_text("Answered")
     assert calls[-1] == "What does error code N24 mean?"
     assert file.evaluate("(input) => input.files.length") == 0
+
+    page.get_by_role("button", name="X17 on Lark 220").click()
+    expect(question).to_have_value("What does X17 mean?")
+    expect(page.locator("#printer input")).to_have_value("Lark 220")
+    submit.click()
+    expect(heading).to_have_text("Answered")
+    expect(page.locator("#answer .claim")).to_have_count(1)
+    expect(page.locator("#answer .claim")).to_contain_text(
+        "X17 means the saved destination address differs from the current printer address."
+    )
+    citation = page.locator("#answer .evidence summary")
+    expect(citation).to_have_count(1)
+    expect(citation).to_contain_text("Physical page 2")
+    citation.click()
+    expect(page.locator("#answer .evidence pre")).to_be_visible()
     page.close()

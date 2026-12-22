@@ -17,6 +17,7 @@ from repair_assistant.generation import (
     LINK_OR_CITATION,
     MAX_INPUT,
     MAX_OUTPUT,
+    MAX_WORDS,
     PROMPT_SHA256,
     PROMPT_VERSION,
     QWEN_ID,
@@ -45,6 +46,9 @@ HAZARDOUS = re.compile(
 )
 OPERATION_ERRORS = (OSError, RuntimeError, ValueError, KeyError, TypeError, ImportError)
 SENTENCE_END = re.compile(r"(?<=[.!?])\s+")
+CODE_DEFINITION_QUESTION = re.compile(
+    r"what does (?:error code )?([a-z]+[0-9]+) mean\??", re.IGNORECASE,
+)
 
 
 class DisplayClaim(Contract):
@@ -120,6 +124,32 @@ def quotable_sentences(chunk: Chunk) -> set[str]:
     if chunk.body_start > 0:
         sentences = sentences[1:]  # The window may begin mid-sentence.
     return {" ".join(sentence.split()) for sentence in sentences if sentence.endswith((".", "!", "?"))}
+
+
+def manual_code_definition(
+    question: str, model: str | None, context: dict[str, Chunk],
+    sentences: dict[str, set[str]], citations: dict[str, Citation],
+) -> DisplayClaim | None:
+    match = CODE_DEFINITION_QUESTION.fullmatch(question)
+    if model is None or match is None:
+        return None
+    code = match[1].upper()
+    definitions: dict[str, list[Citation]] = {}
+    for key, chunk in context.items():
+        if (
+            chunk.source_kind != "synthetic_manual" or chunk.model_ids != [model]
+            or chunk.error_code != code
+        ):
+            continue
+        for sentence in sentences[key]:
+            if sentence.casefold().startswith(f"{code.casefold()} means "):
+                definitions.setdefault(sentence, []).append(citations[key])
+    if len(definitions) != 1:
+        return None
+    sentence, evidence = next(iter(definitions.items()))
+    if HAZARDOUS.search(sentence) or LINK_OR_CITATION.search(sentence) or len(sentence.split()) > MAX_WORDS:
+        return None
+    return DisplayClaim(text=display_text(sentence), citations=evidence)
 
 
 def answer_question(
@@ -225,6 +255,9 @@ def answer_question(
             " ".join(claim.text.split()) not in evidence[key]
             for claim in draft.claims for key in claim.evidence_ids
         ):
+            definition = manual_code_definition(question, selected, prepared.context, evidence, citations)
+            if definition is not None:
+                return finish("answered", "manual_code_definition", claims=[definition])
             return finish(
                 "insufficient_evidence", "unsupported_claim",
                 message="The cited passages did not directly support the generated answer.",
