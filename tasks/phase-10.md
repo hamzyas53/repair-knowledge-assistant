@@ -1,6 +1,6 @@
 # Phase 10 checkpoint
 
-**Public app running on free ZeroGPU with the abstention fix.** The live retest confirmed tray-depth abstention with zero claims and shared-code clarification. The answerable Lark 220 X17 lookup also abstained. [Retest results](#live-retest-after-quota-reset)
+**Public app running on free ZeroGPU with the error-code fallback.** Revision `29f036f` passed live readiness. The provider's runs limit deferred the functional retest and screenshots. [Current deployment](#deployment-of-the-error-code-fix) · [Prior live results](#live-retest-after-quota-reset)
 
 ## Package and evidence
 
@@ -102,4 +102,12 @@ When that check rejects a draft for a bare “What does [code] mean?” or “Wh
 
 Graphify queried `answer question quotable sentences prepare prompt ranked hits` at budget 900. The existing graph was refreshed with `update src/repair_assistant --no-cluster` and `cluster-only src/repair_assistant --graph graphify-out/graph.json --no-label --no-viz`. The report contains 325 nodes, 769 edges and 14 communities. `diagnose multigraph --graph graphify-out/graph.json` found no missing or dangling endpoints and 51 relation-variant groups. The installed skill and binary still report a version mismatch.
 
-The owner approved pushing the source changes to GitHub. Publishing the candidate to Hugging Face awaits separate approval. The public Space runs revision `299b473`. The live retest will cover the selected-model X17 citation, shared-code clarification, and tray-depth abstention.
+The owner approved pushing the source changes to GitHub as [commit `4603a04`](https://github.com/hamzyas53/repair-knowledge-assistant/commit/4603a04e8600e65b7c0d82916f8c2410b4ae2d81) and subsequently approved deploying the reviewed candidate and capturing screenshots.
+
+### Deployment of the error-code fix
+
+On 2026-12-22, the authenticated Hub SDK verified the `hmzysn` owner, live-mode variables, active and requested `zero-a10g` hardware, and the expected parent revision `299b473`. One parent-checked commit uploaded the two changed members of the reviewed archive. An object-hash comparison verified all 32 tracked archive members at [revision `29f036f`](https://huggingface.co/spaces/hmzysn/repair-knowledge-assistant/commit/29f036f85b848d0be614c15c5b7a1c6783312b94).
+
+`./.check-deps/ui-env/Scripts/python.exe artifacts/phase-10/capture-live-29f036f.py` verified the deployed revision at `RUNNING`, free ZeroGPU hardware, the live mode label, and `/healthz` readiness. The provider rejected the first X17 submission with “You have exceeded your ZeroGPU runs limit.” The browser run stopped at that point. All three functional probes and the two live screenshots await the next free quota window.
+
+The offline release check ran `./.venv/Scripts/python.exe -m pytest -q tests/test_pipeline.py tests/test_ui.py tests/test_space_bundle.py --tb=short` with `HF_HUB_OFFLINE=1` and `TRANSFORMERS_OFFLINE=1`. It passed 64 tests with one optional UI skip. `./.venv/Scripts/python.exe -m ruff check .` passed. The code graph remains current from the candidate checks.

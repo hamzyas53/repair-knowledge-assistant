@@ -2,9 +2,9 @@
 
 Repair Knowledge Assistant helps a reader look up a printer code, setting, or incident outcome and inspect the evidence behind the answer. It covers English, user-facing documentation for three fictional office printers. The hosted holdout and project-owner citation review are complete for all three retrieval modes. [Measured results](docs/results.md)
 
-**Public demo live on free ZeroGPU.** The Phase 10 release checks each claim against its cited passages before displaying it. On the live retest of revision `299b473`, the unsupported tray-depth query returned **Insufficient evidence** with **zero displayed claims**. The shared X17 query asked for a printer model. The answerable Lark 220 X17 query also abstained, exposing a false abstention in the current release. [Public demo](https://hmzysn-repair-knowledge-assistant.hf.space/) · [Phase 10 retest](tasks/phase-10.md#live-retest-after-quota-reset)
+**Public demo live on free ZeroGPU.** Revision `29f036f` adds a fallback that quotes a verified definition from the selected printer's manual when a simple error-code lookup fails its sentence check. The Space passed its live readiness check. The three live probes and screenshots are pending after ZeroGPU reached its runs limit. [Public demo](https://hmzysn-repair-knowledge-assistant.hf.space/) · [Phase 10 deployment](tasks/phase-10.md#deployment-of-the-error-code-fix)
 
-The source includes a fix that recovers a simple error-code definition directly from the selected printer's manual when the generated draft fails its sentence check. The offline Windows suite passed 184 tests, including Chrome checks for the recovered X17 citation and the tray-depth abstention. Two tests require hosted runtimes. Deployment of this fix to the public Space is pending. [Candidate verification](tasks/phase-10.md#local-fix-for-false-abstention)
+The offline Windows suite passed 184 tests, including Chrome checks for the recovered X17 citation and tray-depth abstention. Two tests require hosted runtimes. The prior deployment also returned **Insufficient evidence** with **zero displayed claims** for tray depth in a live test. [Offline verification](tasks/phase-10.md#local-fix-for-false-abstention) · [Prior live retest](tasks/phase-10.md#live-retest-after-quota-reset)
 
 ## Web workspace
 
