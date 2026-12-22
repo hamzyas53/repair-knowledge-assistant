@@ -1,6 +1,6 @@
 # Phase 10 checkpoint
 
-**Public app running on free ZeroGPU with the abstention fix.** The reviewed `answer_v2` bundle is live. The latest browser retest was blocked by Hugging Face's ZeroGPU runs limit. The earlier revision's live results and the fixed revision's offline results are recorded below.
+**Public app running on free ZeroGPU with the abstention fix.** The live retest confirmed tray-depth abstention with zero claims and shared-code clarification. The answerable Lark 220 X17 lookup also abstained. [Retest results](#live-retest-after-quota-reset)
 
 ## Package and evidence
 
@@ -73,4 +73,16 @@ Each probe used Dense retrieval and the app's visible example and **Look up** co
 
 The diagnostic retry at 13:16 UTC showed HTTP 200 from Gradio's queue endpoints followed by the visible Hugging Face error **You have exceeded your ZeroGPU runs limit**. The browser run was stopped after observing that limit. The three live outcomes and pipeline timings remain unverified. The offline abstention regression and the historical benchmark results retain their recorded scope.
 
-A device-local Codex follow-up is scheduled to start on 2026-12-22 at 18:50 India Standard Time (13:20 UTC) on revision `299b473d5f5212acea5184c439921a1ac5313d4d`. The first check is more than 24 hours after the last observed limit message. If the provider still limits requests, later checks resume only the outstanding probes. The follow-up will record whether the tray-depth result shows **Insufficient evidence** with zero displayed claims and stop once all three live outcomes are recorded. [Hugging Face daily quota](https://huggingface.co/docs/hub/en/spaces-zerogpu#usage-tiers)
+The device-local follow-up ran on 2026-12-22, more than 24 hours after the last observed limit message. [Hugging Face daily quota](https://huggingface.co/docs/hub/en/spaces-zerogpu#usage-tiers)
+
+### Live retest after quota reset
+
+On 2026-12-22, the Hub returned revision `299b473d5f5212acea5184c439921a1ac5313d4d`, stage `RUNNING`, and active and requested hardware `zero-a10g`. An anonymous Chrome session verified live readiness through `/healthz` and submitted the three Dense probes through the visible **Look up** controls. Claim counts come from the rendered `#answer .claim` elements. Pipeline totals exclude browser and queue time.
+
+| Probe | Model | Time (UTC) | Result | Displayed claims | Pipeline total |
+| --- | --- | --- | --- | ---: | ---: |
+| How deep is the Lark 220 with its trays closed? | Lark 220 | 13:24:18 | **Insufficient evidence.** The app said the cited passages did not directly support the generated answer. | 0 | 4,275.5 ms |
+| What does X17 mean? | Lark 220 | 13:24:22 | **Insufficient evidence.** The app gave the same support warning and displayed no citations. This is a false abstention because the Lark guide explains X17. | 0 | 1,348.6 ms |
+| What does X17 mean? | Unspecified | 13:24:25 | **Clarification needed.** The app asked “Which printer model is this for?” | 0 | 0.3 ms |
+
+The tray-depth result confirms the abstention fix for this live probe. The Lark X17 result shows that the same release can withhold an answer even when the corpus contains relevant evidence. These three observations are separate from the frozen Kaggle benchmark.
