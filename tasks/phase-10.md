@@ -1,6 +1,6 @@
 # Phase 10 checkpoint
 
-**Public app running on free ZeroGPU with the error-code fallback.** Revision `29f036f` passed live verification of the cited X17 answer, shared-code clarification, and tray-depth abstention. [Current live results](#live-retest-of-the-error-code-fix) · [Live screenshots](../docs/ui.md#live-demo-screenshots)
+**Updated public workspace running on free ZeroGPU.** Revision `ea27dbb` passed live verification of the cited X17 answer, shared-code clarification, and tray-depth abstention under the owner's included free quota. [Current live results](#workspace-interface-update) · [Live screenshots](../docs/ui.md#live-demo-screenshots)
 
 ## Package and evidence
 
@@ -136,3 +136,25 @@ The Gradio workspace uses a dark blue-gray palette, a shared content width, and 
 | `./.venv/Scripts/python.exe -m deploy.make_space_bundle --output artifacts/phase-10/space-interface.zip` | Built the 32-member archive with SHA-256 `738659b61db36772c3d23562f0deaddf969ddc76ee2f0de6801aeca3bcabea7c`. Running `space.py --check` from the extracted archive with the Phase 10 preview interpreter returned `Bundle verified (fixture).` |
 
 Graphify queried `UIService lookup render_answer evidence_details fixture_backend` at budget 950. The structural refresh ran `update src/repair_assistant --no-cluster`, `cluster-only src/repair_assistant --graph graphify-out/graph.json --no-label --no-viz`, and `diagnose multigraph --graph graphify-out/graph.json` with the dedicated Graphify interpreter. The graph has 325 nodes, 766 edges and 14 communities. Diagnostics found zero missing or dangling endpoints and 48 collapsed relation variants. The installed skill and binary report a version mismatch.
+
+### Design review
+
+The Design Taste software deal supplied the blue-black and cornflower palette. The workspace uses system sans-serif and monospace fonts, the live lookup form and result panel, a subtle blue background, and a single brief entrance. The scrolling scene, separate marketing sections, and WebGL art were omitted to keep the working form and its variable-height evidence together. Copy uses short instructions and the names of the actual controls and sources. The application has no sample imagery or assumed facts.
+
+The final gate reported **`GATE: OPEN 17 (rounds used up)`**. Its remaining findings concern fixed section heights and headings, Gradio's generated wrappers, the status note's right-hand placement, unequal form and result heights, the nested source guide, an accordion scroll-container measurement, the framework checkbox/radio focus rule, and the absent scrolling moment. The gate accepted four waivers. The sample buttons fill fields, the textarea's visible focus outline renders on its wrapper, and the heading and introduction align with the form card rather than the parent Gradio wrapper. The checkbox/radio waiver did not match the reported selector. Neither control type appears in the workspace.
+
+With the fixture server on `http://127.0.0.1:7865/`, the kit's `gate.mjs` checked 1440 and 390 px, including the 320 px overflow walk. `assets/layout/check.mjs --sizes 1440x900,1024x768,820x1180,768x1024,390x844` reported six desktop left-edge findings against the outer Gradio wrapper and none at the three narrower viewports. `scripts/copy-lint.mjs .taste-skill/gate/consistency/rendered.html --kind software` reported zero failures and zero warnings. The gate's separate copy checks warned about action wording and copy length. `scripts/perf.mjs` reported zero failures and three warnings for parsed Gradio JavaScript at both widths and a mobile layout shift of 0.163. Focus order, answer navigation, and page overflow were also checked through the application in Chrome.
+
+### Publication and final ZeroGPU test
+
+The interface source was pushed to GitHub `main` at [commit `e80757e`](https://github.com/hamzyas53/repair-knowledge-assistant/commit/e80757eb54afabfd1fcb3490f068148a58e4cdc0). The Hub SDK verified the free owner account, live-mode variables, and active and requested `zero-a10g` hardware. A parent-checked commit updated `app.py`, `ui.css`, `repair_assistant/ui.py`, and `bundle-manifest.json`. The resulting [revision `ea27dbb`](https://huggingface.co/spaces/hmzysn/repair-knowledge-assistant/commit/ea27dbb8ae1b29803fc60c84f9e6671adc6844db) matched all 32 reviewed archive files by object hash.
+
+On December 23, 2026, `./.check-deps/ui-env/Scripts/python.exe artifacts/phase-10/capture-live-interface.py ea27dbb8ae1b29803fc60c84f9e6671adc6844db` observed `RUNNING`, verified `/healthz` returned `ready/live`, and loaded the revised interface at desktop and phone widths. Hugging Face rejected the first anonymous lookup with “You have exceeded your ZeroGPU runs limit.” The second run used `REPAIR_ZERO_GPU_ACCOUNT=owner` and Hugging Face's documented Space authentication to charge the owner's included free quota. The browser submitted the three samples via **Look up** in Dense mode. [Hugging Face Space authentication and ZeroGPU quotas](https://huggingface.co/docs/hub/en/spaces-api-endpoints)
+
+| Probe | Model | UTC | Result | Claims | Pipeline total |
+| --- | --- | --- | --- | ---: | ---: |
+| X17 definition | Lark 220 | 20:43:58 | **Answered.** CITE-4 opened physical page 2 of the synthetic manual. | 1 | 2,312.5 ms |
+| Tray depth with trays closed | Lark 220 | 20:44:11 | **Insufficient evidence.** The retrieved passages did not support the generated answer. | 0 | 2,914.3 ms |
+| Shared X17 | Unspecified | 20:44:19 | **Clarification needed.** The app asked which printer model the question meant. | 0 | 0.6 ms |
+
+Totals come from the app's stage timings and exclude GPU queue and browser time. The X17 and tray-depth screenshots show Hugging Face's GPU acquisition notification. The frozen notebook evaluation remains the source for benchmark metrics. [Live screenshots](../docs/ui.md#live-demo-screenshots)

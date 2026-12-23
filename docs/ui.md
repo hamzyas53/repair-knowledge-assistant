@@ -42,7 +42,7 @@ The text boundary is 500 characters. The local server binds to loopback, allows 
 
 ## Live demo screenshots
 
-Captured in anonymous Chrome on December 23, 2026 with Dense retrieval on the public ZeroGPU Space. [Revision `29f036f`](https://huggingface.co/spaces/hmzysn/repair-knowledge-assistant/commit/29f036f85b848d0be614c15c5b7a1c6783312b94) · [Live retest](../tasks/phase-10.md#live-retest-of-the-error-code-fix)
+Captured in Chrome on December 23, 2026 with Dense retrieval and the owner's included free ZeroGPU allowance. Hugging Face's notification confirms that the Space acquired a GPU. [Revision `ea27dbb`](https://huggingface.co/spaces/hmzysn/repair-knowledge-assistant/commit/ea27dbb8ae1b29803fc60c84f9e6671adc6844db) · [Live retest](../tasks/phase-10.md#workspace-interface-update)
 
 **Lark 220 X17.** The answer quotes the saved-destination address mismatch. The expanded citation shows page 2 of the synthetic Lark guide.
 
@@ -54,11 +54,11 @@ Captured in anonymous Chrome on December 23, 2026 with Dense retrieval on the pu
 
 ## Fixture screenshots
 
-Captured in the running Windows application with Chrome. Both images show the **Fixture preview** and an X17 example using predetermined model components.
+Captured in the running Windows application with Chrome. The desktop image shows the fixed X17 example after lookup. The phone image shows the question controls before lookup.
 
 ![Fixture preview on desktop with a cited answer and the expanded Lark manual passage](screenshots/fixture-desktop.png)
 
-![Fixture preview at mobile width in one column](screenshots/fixture-mobile.png)
+![Fixture preview at mobile width showing the question fields and lookup button](screenshots/fixture-mobile.png)
 
 ## Reproduce the browser checks
 

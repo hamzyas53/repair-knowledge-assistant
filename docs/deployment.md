@@ -1,10 +1,10 @@
 # Free deployment review
 
-**Status as of 2026-12-23.** The public demo runs the error-code fallback on free ZeroGPU. All 32 deployed files match the reviewed archive. Revision `29f036f` passed live readiness and all three functional probes. [Public demo](https://hmzysn-repair-knowledge-assistant.hf.space/) · [Published revision](https://huggingface.co/spaces/hmzysn/repair-knowledge-assistant/commit/29f036f85b848d0be614c15c5b7a1c6783312b94)
+**Status as of 2026-12-23.** The redesigned public workspace is running on free ZeroGPU. All 32 deployed files match the reviewed archive. Revision `ea27dbb` passed live readiness and three functional probes under the owner's included free quota. The anonymous test reached the provider's runs limit. [Public demo](https://hmzysn-repair-knowledge-assistant.hf.space/) · [Published revision](https://huggingface.co/spaces/hmzysn/repair-knowledge-assistant/commit/ea27dbb8ae1b29803fc60c84f9e6671adc6844db) · [Live results](../tasks/phase-10.md#workspace-interface-update)
 
 ## Live verification
 
-Revision `29f036f` returned the Lark 220 X17 definition with its manual citation, asked for a model when X17 was shared, and abstained from the undocumented tray-depth question with zero claims. The previous revision `299b473` had withheld the Lark X17 definition. [Current live retest](../tasks/phase-10.md#live-retest-of-the-error-code-fix) · [Prior live retest](../tasks/phase-10.md#live-retest-after-quota-reset)
+The earlier revision `29f036f` returned the Lark 220 X17 definition with its manual citation, asked for a model when X17 was shared, and abstained from the undocumented tray-depth question with zero claims. Revision `299b473` had withheld the Lark X17 definition. [Error-code fix retest](../tasks/phase-10.md#live-retest-of-the-error-code-fix) · [Earlier retest](../tasks/phase-10.md#live-retest-after-quota-reset)
 
 The table records the earlier revision `b96991a0dedc7cd3c0f4474f0188788dde0f8075`. The runtime reported `RUNNING` on `zero-a10g`, and a fresh browser loaded **Live mode · shared ZeroGPU** without signing in. All probes used Dense retrieval. Timings are the displayed pipeline totals and exclude queue and worker setup time.
 
