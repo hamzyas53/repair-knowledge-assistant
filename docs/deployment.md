@@ -1,10 +1,10 @@
 # Free deployment review
 
-**Status as of 2026-12-22.** The public demo runs the error-code fallback on free ZeroGPU. The owner approved `space-code-definition.zip`. All 32 uploaded files match the reviewed archive, and `/healthz` reported live readiness for revision `29f036f`. ZeroGPU's runs limit deferred the functional retest. [Public demo](https://hmzysn-repair-knowledge-assistant.hf.space/) · [Published revision](https://huggingface.co/spaces/hmzysn/repair-knowledge-assistant/commit/29f036f85b848d0be614c15c5b7a1c6783312b94)
+**Status as of 2026-12-23.** The public demo runs the error-code fallback on free ZeroGPU. All 32 deployed files match the reviewed archive. Revision `29f036f` passed live readiness and all three functional probes. [Public demo](https://hmzysn-repair-knowledge-assistant.hf.space/) · [Published revision](https://huggingface.co/spaces/hmzysn/repair-knowledge-assistant/commit/29f036f85b848d0be614c15c5b7a1c6783312b94)
 
 ## Live verification
 
-The prior `answer_v2` revision `299b473` passed tray-depth abstention and shared-code clarification after its quota reset. Its Lark 220 X17 lookup also abstained, which led to the error-code fallback in revision `29f036f`. Live verification of the fallback is pending. [Prior live retest](../tasks/phase-10.md#live-retest-after-quota-reset) · [Current deployment](../tasks/phase-10.md#deployment-of-the-error-code-fix)
+Revision `29f036f` returned the Lark 220 X17 definition with its manual citation, asked for a model when X17 was shared, and abstained from the undocumented tray-depth question with zero claims. The previous revision `299b473` had withheld the Lark X17 definition. [Current live retest](../tasks/phase-10.md#live-retest-of-the-error-code-fix) · [Prior live retest](../tasks/phase-10.md#live-retest-after-quota-reset)
 
 The table records the earlier revision `b96991a0dedc7cd3c0f4474f0188788dde0f8075`. The runtime reported `RUNNING` on `zero-a10g`, and a fresh browser loaded **Live mode · shared ZeroGPU** without signing in. All probes used Dense retrieval. Timings are the displayed pipeline totals and exclude queue and worker setup time.
 

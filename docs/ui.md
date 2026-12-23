@@ -40,6 +40,18 @@ The reading order is question, model and strategy, action, then evidence. Headin
 
 The text boundary is 500 characters. The local server binds to loopback, allows four queued events and processes one workspace request at a time. Remote sharing, request access logs, Gradio analytics and run history are disabled. The hosted adapter returns after a 180-second deadline. A timed-out model call can finish in the background, and the adapter rejects overlapping model calls until it finishes.
 
+## Live demo screenshots
+
+Captured in anonymous Chrome on December 23, 2026 with Dense retrieval on the public ZeroGPU Space. [Revision `29f036f`](https://huggingface.co/spaces/hmzysn/repair-knowledge-assistant/commit/29f036f85b848d0be614c15c5b7a1c6783312b94) · [Live retest](../tasks/phase-10.md#live-retest-of-the-error-code-fix)
+
+**Lark 220 X17.** The answer quotes the saved-destination address mismatch. The expanded citation shows page 2 of the synthetic Lark guide.
+
+![Live X17 answer and expanded page 2 citation from the synthetic Lark 220 guide](screenshots/live-x17-citation.png)
+
+**Undocumented tray depth.** The app reports insufficient evidence and displays zero claims.
+
+![Live Lark 220 tray-depth query showing insufficient evidence and stage timings](screenshots/live-tray-depth.png)
+
 ## Fixture screenshots
 
 Captured in the running Windows application with Chrome. Both images show the **Fixture preview** and an X17 example using predetermined model components.

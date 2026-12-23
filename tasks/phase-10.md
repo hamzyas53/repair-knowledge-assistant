@@ -1,6 +1,6 @@
 # Phase 10 checkpoint
 
-**Public app running on free ZeroGPU with the error-code fallback.** Revision `29f036f` passed live readiness. The provider's runs limit deferred the functional retest and screenshots. [Current deployment](#deployment-of-the-error-code-fix) · [Prior live results](#live-retest-after-quota-reset)
+**Public app running on free ZeroGPU with the error-code fallback.** Revision `29f036f` passed live verification of the cited X17 answer, shared-code clarification, and tray-depth abstention. [Current live results](#live-retest-of-the-error-code-fix) · [Live screenshots](../docs/ui.md#live-demo-screenshots)
 
 ## Package and evidence
 
@@ -111,3 +111,15 @@ On 2026-12-22, the authenticated Hub SDK verified the `hmzysn` owner, live-mode 
 `./.check-deps/ui-env/Scripts/python.exe artifacts/phase-10/capture-live-29f036f.py` verified the deployed revision at `RUNNING`, free ZeroGPU hardware, the live mode label, and `/healthz` readiness. The provider rejected the first X17 submission with “You have exceeded your ZeroGPU runs limit.” The browser run stopped at that point. All three functional probes and the two live screenshots await the next free quota window.
 
 The offline release check ran `./.venv/Scripts/python.exe -m pytest -q tests/test_pipeline.py tests/test_ui.py tests/test_space_bundle.py --tb=short` with `HF_HUB_OFFLINE=1` and `TRANSFORMERS_OFFLINE=1`. It passed 64 tests with one optional UI skip. `./.venv/Scripts/python.exe -m ruff check .` passed. The code graph remains current from the candidate checks.
+
+### Live retest of the error-code fix
+
+On December 23, 2026, `./.check-deps/ui-env/Scripts/python.exe artifacts/phase-10/capture-live-29f036f.py` confirmed revision `29f036f85b848d0be614c15c5b7a1c6783312b94`, live readiness, and active and requested `zero-a10g` hardware. The script used the public Gradio controls in isolated anonymous Chrome with Dense retrieval. Claim counts come from the rendered result. Pipeline totals exclude queue and browser time.
+
+| Probe | Model | Time (UTC) | Result | Claims | Pipeline total |
+| --- | --- | --- | --- | ---: | ---: |
+| What does X17 mean? | Lark 220 | 13:37:21 | **Answered.** The saved destination address differs from the current printer address. CITE-4 opened page 2 of the synthetic Lark guide. | 1 | 2,723.0 ms |
+| How deep is the Lark 220 with its trays closed? | Lark 220 | 13:37:30 | **Insufficient evidence.** The app said the cited passages did not directly support the generated answer. | 0 | 3,283.3 ms |
+| What does X17 mean? | Unspecified | 13:37:37 | **Clarification needed.** The app asked “Which printer model is this for?” | 0 | 0.6 ms |
+
+The two published screenshots show the expanded X17 citation and the tray-depth abstention. Windows offline checks reran the same targeted pytest command with the offline flags and passed 64 tests with one optional UI skip. Ruff passed, and `./.venv/Scripts/python.exe -m repair_assistant.cli validate-data` verified all six data fingerprints. [Live screenshots](../docs/ui.md#live-demo-screenshots)

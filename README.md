@@ -2,7 +2,7 @@
 
 Repair Knowledge Assistant helps a reader look up a printer code, setting, or incident outcome and inspect the evidence behind the answer. It covers English, user-facing documentation for three fictional office printers. The hosted holdout and project-owner citation review are complete for all three retrieval modes. [Measured results](docs/results.md)
 
-**Public demo live on free ZeroGPU.** Revision `29f036f` adds a fallback that quotes a verified definition from the selected printer's manual when a simple error-code lookup fails its sentence check. The Space passed its live readiness check. The three live probes and screenshots are pending after ZeroGPU reached its runs limit. [Public demo](https://hmzysn-repair-knowledge-assistant.hf.space/) · [Phase 10 deployment](tasks/phase-10.md#deployment-of-the-error-code-fix)
+**Public demo live on free ZeroGPU.** In the live retest of revision `29f036f`, Lark 220 X17 returned one claim with an expandable manual citation. The shared X17 query asked for the printer model, and the undocumented tray-depth query returned **Insufficient evidence** with zero claims. [Public demo](https://hmzysn-repair-knowledge-assistant.hf.space/) · [Live screenshots](docs/ui.md#live-demo-screenshots) · [Phase 10 retest](tasks/phase-10.md#live-retest-of-the-error-code-fix)
 
 The offline Windows suite passed 184 tests, including Chrome checks for the recovered X17 citation and tray-depth abstention. Two tests require hosted runtimes. The prior deployment also returned **Insufficient evidence** with **zero displayed claims** for tray depth in a live test. [Offline verification](tasks/phase-10.md#local-fix-for-false-abstention) · [Prior live retest](tasks/phase-10.md#live-retest-after-quota-reset)
 
