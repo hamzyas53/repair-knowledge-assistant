@@ -12,6 +12,7 @@ dist/
 /data/public/
 *.pdf
 graphify-out/
+/.taste-skill/
 /artifacts/
 /phase-3-baseline-artifacts.zip
 !/tests/fixtures/synthetic-guide.pdf

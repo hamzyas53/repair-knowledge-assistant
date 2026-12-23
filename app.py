@@ -95,15 +95,13 @@ def create_workspace(
 ) -> gr.Blocks:
     if service.fixture:
         mode = "Fixture preview"
-        mode_help = (
-            "Predetermined examples use the answer and citation checks with fixed test inputs."
-        )
+        mode_help = "Try a fixed example to preview a cited answer."
     elif public_space:
         mode = "Live mode · shared ZeroGPU"
-        mode_help = "If the Space is asleep, wait for it to wake. If free GPU time runs out, retry after the quota resets."
+        mode_help = "Lookups can take longer while the Space wakes or waits for a GPU."
     else:
         mode = "Live mode · hosted compute required"
-        mode_help = "This mode requires a private eligible notebook runtime with the pinned models."
+        mode_help = "Live lookups require the private notebook runtime."
     image_tools = service.fixture or not public_space
     choices = [
         (sorted(names - {key})[0] if names - {key} else key, key)
@@ -119,25 +117,34 @@ def create_workspace(
         yield WORKING
         yield service.lookup_code(model, code, strategy)
 
-    with gr.Blocks(title=APP_TITLE, analytics_enabled=False) as workspace:
+    with gr.Blocks(title=APP_TITLE, analytics_enabled=False, fill_width=True) as workspace:
         gr.HTML(
-            f'<header class="masthead"><div class="masthead-inner">'
-            f'<div><p class="eyebrow">Printer documentation lookup</p><h1>{APP_TITLE}</h1>'
-            '<p class="masthead-intro">Find printer codes and settings, then check the source behind each claim.</p>'
-            f'</div><div class="mode-panel"><strong>{mode}</strong><p>{mode_help}</p></div></div></header>',
-            container=False,
+            '<a class="skip-link" href="#lookup-heading">Skip to lookup</a>'
+            '<header class="masthead hero" data-enter><div class="wrap">'
+            '<div class="masthead-bar"><span class="wordmark">'
+            f'<span class="brand-mark" aria-hidden="true"></span>{APP_TITLE}</span>'
+            f'<span class="runtime-mode">{mode}</span></div>'
+            '<div class="masthead-body"><div><h1>Look up printer documentation</h1>'
+            "<p>Search synthetic printer manuals and service tickets for cited answers.</p>"
+            f'</div><p class="runtime-help">{mode_help}</p></div></div></header>',
+            elem_classes="workspace-html",
+            apply_default_css=False,
         )
-        with gr.Row(elem_id="workspace"):
+        with gr.Row(elem_id="workspace", elem_classes=["wrap", "app-frame"]):
             with gr.Column(elem_id="lookup-panel"):
-                gr.HTML("<h2>Look up documentation</h2>", container=False)
+                gr.HTML(
+                    '<h2 id="lookup-heading" tabindex="-1">Printer question</h2>',
+                    elem_classes="workspace-html",
+                    apply_default_css=False,
+                )
                 question = gr.Textbox(
                     label="Question",
                     placeholder="What does X17 mean?",
-                    lines=3,
+                    lines=2,
                     max_lines=5,
-                    info=f"Up to {MAX_QUESTION} characters",
                     html_attributes=gr.InputHTMLAttributes(autocomplete="off"),
                     elem_id="question",
+                    info=f"Up to {MAX_QUESTION} characters",
                 )
                 with gr.Row(elem_id="selectors"):
                     model = gr.Dropdown(
@@ -157,12 +164,24 @@ def create_workspace(
                         elem_id="strategy",
                     )
                 with gr.Row(elem_classes="actions"):
-                    submit = gr.Button("Look up", variant="primary", elem_id="submit")
-                    clear = gr.Button("Clear", elem_id="clear")
-                gr.HTML('<h3 class="example-heading">Example questions</h3>', container=False)
+                    submit = gr.Button(
+                        "Look up", variant="primary", elem_id="submit", elem_classes="btn"
+                    )
+                    clear = gr.Button("Clear", elem_id="clear", elem_classes="btn")
+                gr.HTML(
+                    '<a class="answer-jump" href="#result-heading">Go to answer '
+                    '<span aria-hidden="true">↓</span></a>',
+                    elem_classes=["workspace-html", "answer-jump-block"],
+                    apply_default_css=False,
+                )
+                gr.HTML(
+                    "<h3>Example questions</h3>",
+                    elem_classes="workspace-html",
+                    apply_default_css=False,
+                )
                 with gr.Row(elem_classes="examples"):
                     for label, example, sample_model in EXAMPLES:
-                        gr.Button(label, size="sm").click(
+                        gr.Button(label, size="sm", elem_classes="btn").click(
                             lambda q=example, m=sample_model: (q, m or UNSPECIFIED),
                             outputs=[question, model],
                             **PRIVATE,
@@ -206,17 +225,15 @@ def create_workspace(
                         )
                     use_code = gr.Button("Confirm model and code & look up", size="sm")
                 gr.HTML(
-                    '<p class="privacy-note">Use synthetic examples. Keep private tickets, serial numbers '
-                    "and customer information out of questions and images.</p>",
-                    container=False,
+                    '<p class="privacy-note">Keep private tickets, serial numbers and customer '
+                    "information out of the workspace.</p>",
+                    elem_classes="workspace-html",
+                    apply_default_css=False,
                 )
             with gr.Column(elem_id="answer-panel"):
-                answer = gr.HTML(EMPTY, container=False, elem_id="answer")
-        gr.HTML(
-            '<footer class="workspace-footer">Fictional manuals and service tickets'
-            "<span>Documentation lookup for user-facing printer issues</span></footer>",
-            container=False,
-        )
+                answer = gr.HTML(
+                    EMPTY, elem_id="answer", elem_classes="workspace-html", apply_default_css=False
+                )
         gr.on(
             [submit.click, question.submit],
             schedule(lookup) if schedule is not None else lookup,
@@ -318,6 +335,15 @@ def create_server(
         run_history=False,
         enable_monitoring=False,
         ssr_mode=False,
+        head=(
+            '<meta name="page-type" content="software"><meta name="site-kind" content="software">'
+            '<meta name="description" content="Look up fictional printer documentation and check cited source passages.">'
+            '<meta name="theme-color" content="#0a0d14">'
+            f'<meta property="og:title" content="{APP_TITLE}">'
+            '<meta property="og:description" content="Search synthetic printer manuals and service tickets.">'
+            '<script>document.documentElement.dataset.type = "software";'
+            'document.documentElement.classList.add("m-enter");</script>'
+        ),
         theme=gr.themes.Base(
             font=("Segoe UI", "system-ui", "sans-serif"),
             font_mono=("Cascadia Mono", "ui-monospace", "monospace"),

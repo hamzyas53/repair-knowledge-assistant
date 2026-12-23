@@ -36,7 +36,7 @@ Live mode can read an original synthetic PNG or JPEG with the Phase 8 validation
 
 ## Design and operating limits
 
-The reading order is question, model and strategy, action, then evidence. Headings and labeled controls provide navigation. Focus outlines show the active control. The result announces status and uses plain text plus a color accent. Native expandable rows keep passages available without crowding the answer.
+The question and evidence sit side by side on wide screens and stack on narrower screens. **Skip to lookup** takes keyboard users to the question panel. **Go to answer** moves focus to the result heading on narrow screens. The answer panel displays a named status and identifies manual citations by physical page and service tickets by ticket ID. Expand an evidence row to read the cited passage.
 
 The text boundary is 500 characters. The local server binds to loopback, allows four queued events and processes one workspace request at a time. Remote sharing, request access logs, Gradio analytics and run history are disabled. The hosted adapter returns after a 180-second deadline. A timed-out model call can finish in the background, and the adapter rejects overlapping model calls until it finishes.
 
@@ -69,4 +69,4 @@ $env:REPAIR_UI_SCREENSHOTS = 'docs/screenshots'
 ./.check-deps/ui-env/Scripts/python.exe -m pytest tests/test_ui_browser.py -q
 ```
 
-Use a locally installed Chromium channel such as Chrome or Edge (`msedge`). Playwright opens an isolated browser profile. Omit `REPAIR_UI_SCREENSHOTS` to run the assertions without writing images. The browser cases include a test with injected OCR and generator failures. [Phase 9 check results](../tasks/phase-9.md)
+Use a locally installed Chromium channel such as Chrome or Edge (`msedge`). Playwright opens an isolated browser profile. Omit `REPAIR_UI_SCREENSHOTS` to run the assertions without writing images. The browser checks cover keyboard focus, the mobile answer link, overflow and primary target sizes at 320–1440 px, evidence disclosure, and injected OCR and generator failures. [Phase 10 verification](../tasks/phase-10.md#workspace-interface-update)

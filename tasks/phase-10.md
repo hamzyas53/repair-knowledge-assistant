@@ -123,3 +123,16 @@ On December 23, 2026, `./.check-deps/ui-env/Scripts/python.exe artifacts/phase-1
 | What does X17 mean? | Unspecified | 13:37:37 | **Clarification needed.** The app asked “Which printer model is this for?” | 0 | 0.6 ms |
 
 The two published screenshots show the expanded X17 citation and the tray-depth abstention. Windows offline checks reran the same targeted pytest command with the offline flags and passed 64 tests with one optional UI skip. Ruff passed, and `./.venv/Scripts/python.exe -m repair_assistant.cli validate-data` verified all six data fingerprints. [Live screenshots](../docs/ui.md#live-demo-screenshots)
+
+## Workspace interface update
+
+The Gradio workspace uses a dark blue-gray palette, a shared content width, and responsive question and evidence panels. It shows a short source guide while the answer panel is empty and keeps the cited passage, model clarification, and abstention easy to reach. The mobile answer link moves focus to the result heading. The palette comes from Design Taste's software deal. System fonts keep the offline preview self-contained. Brief entrance and result transitions respect reduced-motion settings.
+
+| Command | Outcome |
+| --- | --- |
+| `./.check-deps/ui-env/Scripts/python.exe -m pytest -q --tb=short -o faulthandler_timeout=45` | 184 passed, two hosted skips in 39.22 s, and 38 Gradio/Pandas deprecation warnings. Set `HF_HUB_OFFLINE=1`, `TRANSFORMERS_OFFLINE=1`, `GRADIO_ANALYTICS_ENABLED=False`, and `REPAIR_UI_BROWSER=chrome`. Early Chrome runs exposed a generic CSS selector collision and an assertion that tried to navigate before Gradio finished mounting. The release run passed after those fixes. |
+| `./.venv/Scripts/python.exe -m ruff check .` and `./.venv/Scripts/python.exe -m ruff format --check app.py src/repair_assistant/ui.py tests/test_ui_browser.py` | Passed. |
+| `./.venv/Scripts/python.exe -m repair_assistant.cli validate-data` | All six frozen data fingerprints matched. |
+| `./.venv/Scripts/python.exe -m deploy.make_space_bundle --output artifacts/phase-10/space-interface.zip` | Built the 32-member archive with SHA-256 `738659b61db36772c3d23562f0deaddf969ddc76ee2f0de6801aeca3bcabea7c`. Running `space.py --check` from the extracted archive with the Phase 10 preview interpreter returned `Bundle verified (fixture).` |
+
+Graphify queried `UIService lookup render_answer evidence_details fixture_backend` at budget 950. The structural refresh ran `update src/repair_assistant --no-cluster`, `cluster-only src/repair_assistant --graph graphify-out/graph.json --no-label --no-viz`, and `diagnose multigraph --graph graphify-out/graph.json` with the dedicated Graphify interpreter. The graph has 325 nodes, 766 edges and 14 communities. Diagnostics found zero missing or dangling endpoints and 48 collapsed relation variants. The installed skill and binary report a version mismatch.

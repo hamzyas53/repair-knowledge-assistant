@@ -140,17 +140,25 @@ def test_fixture_workspace_desktop_mobile_and_keyboard(serve, chrome):
     page.goto(url)
     expect(page.get_by_text("Fixture preview", exact=True)).to_be_visible()
     question = page.get_by_role("textbox", name="Question")
+    submit = page.get_by_role("button", name="Look up", exact=True)
+    heading = page.locator("#result-heading")
+    expect(heading).to_have_text("Answer & evidence")
+    expect(question).to_be_editable()
+    expect(submit).to_be_enabled()
+    expect(page.locator("#strategy input")).to_be_visible()
+    page.keyboard.press("Tab")
+    expect(page.get_by_role("link", name="Skip to lookup")).to_be_focused()
+    page.keyboard.press("Enter")
+    expect(page.locator("#lookup-heading")).to_be_focused()
     question.focus()
     page.keyboard.press("Tab")
     expect(page.locator("#printer input")).to_be_focused()
     page.keyboard.press("Tab")
     expect(page.locator("#strategy input")).to_be_focused()
     page.keyboard.press("Tab")
-    submit = page.get_by_role("button", name="Look up", exact=True)
     expect(submit).to_be_focused()
     assert submit.evaluate("(button) => getComputedStyle(button).outlineStyle") == "solid"
     page.keyboard.press("Enter")
-    heading = page.locator("#result-heading")
     expect(heading).to_have_text("Check the question")
 
     page.get_by_role("button", name="X17 on Lark 220").click()
@@ -191,9 +199,16 @@ def test_fixture_workspace_desktop_mobile_and_keyboard(serve, chrome):
         )
         == 1
     )
-    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    for width in (1440, 1024, 820, 768, 320, 390):
+        page.set_viewport_size({"width": width, "height": 900})
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), width
+        for target in (submit, page.get_by_role("button", name="X17 on Lark 220")):
+            assert target.bounding_box()["height"] >= 44
+    page.set_viewport_size({"width": 390, "height": 844})
     if screenshots:
         page.screenshot(path=dest / "fixture-mobile.png", full_page=True)
+    page.get_by_role("link", name="Go to answer").click()
+    expect(heading).to_be_focused()
 
     for example, status in [
         ("Shared error code", "Clarification needed"),

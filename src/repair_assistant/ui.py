@@ -174,7 +174,7 @@ def result_card(state: str, title: str, message: str = "", body: str = "") -> st
     return (
         '<section class="result-card" aria-labelledby="result-heading">'
         f'<div class="result-status {escape(state)}" role="status" aria-atomic="true">'
-        f'<h2 id="result-heading">{escape(title)}</h2>'
+        f'<h2 id="result-heading" tabindex="-1">{escape(title)}</h2>'
         + (f"<p>{escape(message)}</p>" if message else "")
         + f"</div>{body}</section>"
     )
@@ -183,10 +183,14 @@ def result_card(state: str, title: str, message: str = "", body: str = "") -> st
 EMPTY = result_card(
     "idle",
     "Answer & evidence",
-    "Submit a printer question to see the answer and inspect the passages it cites.",
+    "Look up a question to see its answer and supporting passages.",
+    '<dl class="source-guide">'
+    "<div><dt>Printer manuals</dt><dd>Citations show the physical page.</dd></div>"
+    "<div><dt>Service tickets</dt><dd>Citations show the ticket ID.</dd></div>"
+    "</dl>",
 )
 WORKING = result_card(
-    "working", "Looking up documentation", "Waiting for the answer check to finish."
+    "working", "Looking up documentation", "The answer will appear after its citations are checked."
 )
 
 

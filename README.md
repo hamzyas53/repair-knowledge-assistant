@@ -10,6 +10,8 @@ The offline Windows suite passed 184 tests, including Chrome checks for the reco
 
 Run the Gradio fixture preview on Windows with Python 3.11. It exercises the app's answer and citation checks with predetermined questions and replies.
 
+On a wide screen, the question and evidence sit side by side. On a phone, use **Go to answer** to jump from the lookup controls to the result.
+
 ```powershell
 py -3.11 -m venv .check-deps/ui-env
 ./.check-deps/ui-env/Scripts/python.exe -m pip install -c requirements-ui-win-py311.lock -e '.[ui]'
