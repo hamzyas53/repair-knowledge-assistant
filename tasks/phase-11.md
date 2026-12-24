@@ -96,7 +96,7 @@ The planning checks verified all five prompt blocks and 37 local Markdown links.
 | 11B · Reproducible lookup data | Verified locally and approved by the owner on 2026-12-24. Not committed or deployed. [Record](#11b--reproducible-lookup-data) |
 | 11C · Edge Function with mocked inference | Verified locally with mocked replies and approved by the owner on 2026-12-24. Not committed or deployed. [Record](#11c--edge-function-with-mocked-inference) |
 | 11D · Model adapter and shared quota | Verified locally on 2026-12-24 with stubbed services and real PostgreSQL. `supabase test db` and the hosted stack are pending. Approved by the owner. Not deployed. [Record](#11d--model-adapter-and-shared-quota) |
-| 11E · Hosted verification and publication | Pending |
+| 11E · Hosted verification and publication | In progress. Scope approved. Waiting for the owner's new Supabase project and OpenRouter key. The public Space is unchanged. [Record](#11e--hosted-verification-and-publication) |
 
 Record changed files, exact commands, outcomes, skipped checks, known limits, and the next phase's prerequisites after each checkpoint. Continue to update the repository's existing docs and checks as required by AGENTS.md.
 
@@ -257,3 +257,19 @@ The structural graph is current. `graphify update src/repair_assistant --no-clus
 - `spaces==0.52.1` sends its ZeroGPU startup report only when the app imports it, and the Supabase mode does not. Whether ZeroGPU hardware accepts such an app is unverified. Prefer CPU Basic in 11E.
 
 **Known limits.** The limits use fixed UTC windows, so up to 12 attempts can fall within a few seconds of a minute change. Reasoning counts toward the 2,048 tokens, so a long one makes that attempt fail. 11E needs the owner's approval of the hosted scope, the OpenRouter and Supabase accounts and terms, the Space hardware, and any commit or push.
+
+### 11E · Hosted verification and publication
+
+**Owner decisions on 2026-12-24.** The owner approved OpenRouter and Supabase hosting, confirmed being at least 18, and accepted the provider terms for this public demo. The lookup gets its own free Supabase project named `repair-knowledge-assistant`, because the existing project runs an unrelated app. The existing Space moves to CPU Basic and keeps its public link. The branch `phase-11-supabase-lookup` was pushed to GitHub and `main` was left unchanged.
+
+**Read-only checks before any hosted change**
+
+| Check | Observed |
+| --- | --- |
+| Hugging Face account | `hmzysn`, not PRO, with no payment method enabled. |
+| Existing Space | Public at revision `ea27dbb8ae1b29803fc60c84f9e6671adc6844db`, `RUNNING` on `zero-a10g`. `/healthz` returned `ready/live`. This is the rollback revision. |
+| CPU Basic | Listed as free. New compute Spaces need a paid plan, but this Space already exists. The change on this account is not yet tested. [Hardware pricing](https://huggingface.co/docs/hub/en/spaces-gpus) |
+| Return to ZeroGPU | Free personal accounts in good standing and older than 30 days can host two ZeroGPU Spaces. The return switch is not tested. [ZeroGPU hosting](https://huggingface.co/docs/hub/en/spaces-zerogpu) |
+| OpenRouter endpoint | `liquid`, zero prompt and completion prices, operational. OpenRouter and Liquid both require users to be at least 18. [OpenRouter terms](https://openrouter.ai/terms) · [Liquid terms](https://www.liquid.ai/terms-conditions) |
+
+The owner runs [configure_secrets.py](../deploy/configure_secrets.py) to enter the OpenRouter key. It stores the secrets without printing them and leaves live calls off.
