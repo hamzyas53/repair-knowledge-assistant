@@ -93,6 +93,11 @@ def test_sources_fail_closed_on_changes_to_reviewed_scope(tmp_path, change):
 def test_mode_defaults_to_fixture_and_live_requires_exact_space_identity():
     assert deployment_mode({}, linux=False) == "fixture"
     assert deployment_mode(ZERO, linux=True) == "live"
+    supabase = {**ZERO, "REPAIR_MODE": "supabase", "ACCELERATOR": "", "SPACES_ZERO_GPU": ""}
+    assert deployment_mode({"REPAIR_MODE": "supabase"}, linux=False) == "supabase"
+    assert deployment_mode(supabase, linux=True) == "supabase"
+    with pytest.raises(StartupError, match="REPAIR_SPACE_ID"):
+        deployment_mode({**supabase, "REPAIR_SPACE_ID": "other/space"}, linux=True)
     for env, linux in (
         (ZERO, False),
         ({**ZERO, "REPAIR_MODE": "fixture"}, True),
@@ -152,3 +157,50 @@ def test_public_routes_and_queued_lookup_are_bounded():
         assert client.get("/gradio_api/proxy=example.com").status_code == 404
         assert client.post("/gradio_api/upload").status_code == 404
         assert client.post("/gradio_api/queue/join", content=b"x" * 8193).status_code == 413
+
+
+def test_supabase_bundle_is_model_free_and_shares_the_reviewed_files(tmp_path):
+    zero, supabase = tmp_path / "zero.zip", tmp_path / "supabase.zip"
+    build_bundle(ROOT, zero)
+    assert build_bundle(ROOT, supabase, "supabase") == build_bundle(ROOT, supabase, "supabase")
+    with ZipFile(zero) as first, ZipFile(supabase) as second:
+        assert first.namelist() == second.namelist()
+        changed = {name for name in first.namelist() if first.read(name) != second.read(name)}
+        assert changed == {"README.md", "requirements.txt", MANIFEST}
+        requirements = second.read("requirements.txt").decode()
+        metadata = second.read("README.md").decode().split("---")[1]
+        second.extractall(tmp_path / "extracted")
+    verify_bundle(tmp_path / "extracted")
+    assert "gradio==6.34.0" in requirements and requirements.count("pydantic==") == 1
+    for package in ("torch", "transformers", "spaces", "chromadb", "kernels", "safetensors"):
+        assert f"\n{package}" not in requirements
+    assert "models:" not in metadata and "preload" not in metadata
+    assert "app_file: space.py" in metadata
+
+
+@pytest.mark.skipif(importlib.util.find_spec("gradio") is None, reason="requires the UI extra")
+def test_supabase_server_offers_only_examples_without_model_packages(monkeypatch):
+    import sys
+
+    from fastapi.testclient import TestClient
+
+    from deploy.space.space import build_server
+
+    monkeypatch.delenv("REPAIR_LOOKUP_URL", raising=False)
+    monkeypatch.delenv("REPAIR_LOOKUP_SECRET", raising=False)
+    with TestClient(build_server(ROOT, "supabase")) as client:
+        assert client.get("/healthz").json() == {"status": "ready", "mode": "supabase"}
+        config = client.get("/config").json()
+    shown = {
+        item["props"].get("value")
+        for item in config["components"]
+        if item["type"] == "button" and item["props"].get("visible", True)
+    }
+    assert {"Clear", "Cited X17 answer", "Shared X17 code", "Undocumented tray depth"} <= shown
+    assert "Look up" not in shown and "Run live" not in shown
+    assert not {"spaces", "torch", "transformers", "chromadb"}.intersection(sys.modules)
+    monkeypatch.setenv("REPAIR_LOOKUP_URL", "http://project.example/lookup")
+    monkeypatch.setenv("REPAIR_LOOKUP_SECRET", "private-value")
+    with pytest.raises(StartupError, match="HTTPS") as error:
+        build_server(ROOT, "supabase")
+    assert "private-value" not in str(error.value)

@@ -5,3 +5,6 @@ data/*.json text eol=lf
 
 # Preserve PDF byte offsets on checkout.
 tests/fixtures/synthetic-guide.pdf binary
+
+# The lookup manifest records the exact exported bytes.
+supabase/**/*.json text eol=lf

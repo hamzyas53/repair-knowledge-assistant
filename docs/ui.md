@@ -21,6 +21,14 @@ Open [the workspace on loopback](http://127.0.0.1:7860). Stop the app with Ctrl+
 
 The Phase 7 notebook remains the inference and reproducibility entry point. Run it in an eligible private Kaggle CPU session with the approved bundle and archived environment. The Phase 6 benchmark is the frozen holdout result. The web UI shows no benchmark scores. [Notebook startup](../README.md#run-in-a-free-private-kaggle-notebook) · [Frozen evaluation](results.md)
 
+## Recorded examples
+
+The **Recorded examples** buttons show three results saved from the live demo on December 23, 2026: a cited X17 answer, a model clarification, and an unsupported tray-depth question. They run no model and work in every launch mode, even while a live lookup is waiting. Each result names its question, model, capture time, and Space revision. **Example questions** only fill the form for a new lookup. This group is not in the deployed Space yet. [Phase 11A record](../tasks/phase-11.md#11a--recorded-frontend)
+
+## Live examples
+
+**Run live** sends the ID of one fixed example from the Gradio server to the lookup service. It appears only when `REPAIR_LOOKUP_URL` and `REPAIR_LOOKUP_SECRET` are both set. If the service fails or reaches its limit, the panel says so and the recorded examples keep working. The service has been tested only with mocked replies. In the planned Supabase Space mode, the workspace offers only recorded and live examples, and the question fields are read-only. [Phase 11D record](../tasks/phase-11.md#11d--model-adapter-and-shared-quota)
+
 ## Use the evidence
 
 - Each claim carries the citation IDs checked against that query's prompt context. Open each supporting row for the source title, physical page or ticket ID and passage. Synthetic manuals and fictional tickets are labeled.
@@ -63,10 +71,11 @@ Captured in the running Windows application with Chrome. The desktop image shows
 ## Reproduce the browser checks
 
 ```powershell
+./.check-deps/deno/deno.exe test --no-remote supabase/functions/repair-lookup
 ./.check-deps/ui-env/Scripts/python.exe -m pip install -c requirements-ui-win-py311.lock -e '.[dev,ui,ui-test]'
 $env:REPAIR_UI_BROWSER = 'chrome'
 $env:REPAIR_UI_SCREENSHOTS = 'docs/screenshots'
 ./.check-deps/ui-env/Scripts/python.exe -m pytest tests/test_ui_browser.py -q
 ```
 
-Use a locally installed Chromium channel such as Chrome or Edge (`msedge`). Playwright opens an isolated browser profile. Omit `REPAIR_UI_SCREENSHOTS` to run the assertions without writing images. The browser checks cover keyboard focus, the mobile answer link, overflow and primary target sizes at 320–1440 px, evidence disclosure, and injected OCR and generator failures. [Phase 10 verification](../tasks/phase-10.md#workspace-interface-update)
+The first command and the live example check need [Deno](https://docs.deno.com/runtime/getting_started/installation/) on PATH or in `.check-deps/deno`. Use a locally installed Chromium channel such as Chrome or Edge (`msedge`). Playwright opens an isolated browser profile. Omit `REPAIR_UI_SCREENSHOTS` to run the assertions without writing images. The browser checks cover keyboard focus, the mobile answer link, overflow and primary target sizes at 320–1440 px, evidence disclosure, and injected OCR and generator failures. [Phase 10 verification](../tasks/phase-10.md#workspace-interface-update)

@@ -6,6 +6,8 @@ Repair Knowledge Assistant helps a reader look up a printer code, setting, or in
 
 The offline Windows suite passed 184 tests, including Chrome checks for keyboard navigation, responsive controls, and expandable citations. Two tests require hosted runtimes. [Offline verification](tasks/phase-10.md#workspace-interface-update)
 
+**Next deployment planned.** Phase 11 keeps the Hugging Face Space and its current demo link as the only frontend. A Supabase Edge Function will handle retrieval and citation checks, and OpenRouter's Liquid LFM3-1.7B Free endpoint will generate live answers. The deployed Space keeps its ZeroGPU full-question lookup until the replacement is verified. The recorded examples, the lookup function, its quota migration, and the Supabase Space package are built and tested locally with stubbed inference. They are not deployed. Hosted verification of the new route is pending. [Phase 11 plan](tasks/phase-11.md) · [Claude Code prompts](tasks/phase-11-claude-prompts.md)
+
 ## Web workspace
 
 Run the Gradio fixture preview on Windows with Python 3.11. It exercises the app's answer and citation checks with predetermined questions and replies.

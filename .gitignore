@@ -13,6 +13,7 @@ dist/
 *.pdf
 graphify-out/
 /.taste-skill/
+supabase/.temp/
 /artifacts/
 /phase-3-baseline-artifacts.zip
 !/tests/fixtures/synthetic-guide.pdf

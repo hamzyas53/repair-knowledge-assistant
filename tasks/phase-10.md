@@ -158,3 +158,17 @@ On December 23, 2026, `./.check-deps/ui-env/Scripts/python.exe artifacts/phase-1
 | Shared X17 | Unspecified | 20:44:19 | **Clarification needed.** The app asked which printer model the question meant. | 0 | 0.6 ms |
 
 Totals come from the app's stage timings and exclude GPU queue and browser time. The X17 and tray-depth screenshots show Hugging Face's GPU acquisition notification. The frozen notebook evaluation remains the source for benchmark metrics. [Live screenshots](../docs/ui.md#live-demo-screenshots)
+
+## Proposed OpenRouter and Supabase deployment
+
+The next deployment would move live model calls to OpenRouter and put retrieval, citation validation, and the model key behind a Supabase Edge Function. The existing Hugging Face Space stays the frontend at its current link. Use keyword retrieval for the first version and keep recorded examples available when live inference is unavailable. [Deployment plan and acceptance checks](../docs/deployment.md#openrouter-and-supabase-plan)
+
+This checkpoint documents the proposal. The deployed ZeroGPU revision and the results above describe the current live service. Implementation, free hosting eligibility, and live verification of the replacement are pending.
+
+Phase 11 keeps the existing Space as the frontend and selects the Liquid LFM3-1.7B Free route for live examples. The recorded results above remain the Phase 10 release evidence. [Phase 11 plan](phase-11.md) · [Claude Code prompts](phase-11-claude-prompts.md)
+
+The free NVIDIA Nemotron 3 Nano Omni endpoint was reviewed through the published documentation. OpenRouter's age requirement and NVIDIA's internal-evaluation trial terms make this endpoint unsuitable for the planned public deployment. This review made no inference requests. [Provider eligibility and model review](../docs/deployment.md#openrouter-and-supabase-plan)
+
+Offline checks passed. With `HF_HUB_OFFLINE=1` and `TRANSFORMERS_OFFLINE=1`, `./.venv/Scripts/python.exe -m pytest -q --tb=short` reported 179 passed and seven skips for the optional UI and hosted runtimes. `./.venv/Scripts/python.exe -m ruff check .`, `./.venv/Scripts/python.exe -m repair_assistant.cli validate-data`, and `git diff --check` passed. The data validator matched all six fingerprints, and all four new local Markdown links resolved.
+
+The structural Graphify query `Generator UIService answer_question BM25Index MiniLMEncoder CrossEncoderReranker render_answer` at budget 750 located the current retrieval and answer components. The graph still covers the same Python source because this update changes Markdown only.

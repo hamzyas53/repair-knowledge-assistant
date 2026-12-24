@@ -13,6 +13,7 @@ from repair_assistant.ui import (
     RuntimeUnavailable,
     UIService,
     fixture_backend,
+    recorded_examples,
     render_answer,
 )
 
@@ -38,6 +39,29 @@ def test_fixture_mode_uses_shared_claim_and_source_contract(mode):
     assert "Clarification needed" in clarification and "Which printer model" in clarification
     assert "Insufficient evidence" in abstention and "CITE-" not in abstention
     assert "Example unavailable" in service.lookup("Tell me a story", LARK, mode)
+
+
+def test_recorded_examples_keep_live_outcomes_and_source_metadata():
+    service = UIService(ROOT, lambda *_: pytest.fail("unexpected compute"), fixture=False)
+    examples = recorded_examples(ROOT, service.sources)
+    assert [(q, model) for _, q, model, _ in examples] == [(q, model) for _, q, model in EXAMPLES]
+    answered, clarification, abstention = [card for *_, card in examples]
+    assert ">Answered<" in answered and answered.count('class="claim"') == 1
+    assert X17 in answered and "CITE-4 · SYNTHETIC · Physical page 2" in answered
+    # The page 2 excerpt captured from the deployed revision.
+    assert (
+        "Model: FIC-LARK-220\nSYNTHETIC\nSection: Queue address mismatch\nCode: X17\n\n"
+        f"{X17} Compare the address on the Network Summary with the destination shown in the "
+        "computer&#x27;s printer settings.</pre>" in answered
+    )
+    assert "Source revision 1.0.0" in answered
+    assert "Clarification needed" in clarification and "Which printer model" in clarification
+    assert "Insufficient evidence" in abstention
+    for card in (clarification, abstention):
+        assert 'class="claim"' not in card and "CITE-" not in card
+    for card in (answered, clarification, abstention):
+        assert "Recorded result." in card and "ea27dbb8ae1b29803fc60c84f9e6671adc6844db" in card
+        assert "Stage timings" not in card and "Ranked evidence" not in card
 
 
 @pytest.mark.parametrize(

@@ -83,5 +83,15 @@ The [Phase 9 checkpoint](phase-9.md) records the Windows browser verification an
 
 See the [Phase 10 checkpoint](phase-10.md), [deployment review](../docs/deployment.md) and [portfolio evidence](../docs/portfolio.md). The project remains free-only.
 
+## Phase 11 — Recorded examples and OpenRouter live lookup
+
+- [x] **11A · Recorded frontend.** Verified locally: all three recorded outcomes, an expandable source, and responsive keyboard access without an external service. Owner approved. [Record](phase-11.md#11a--recorded-frontend)
+- [x] **11B · Reproducible lookup data.** Verified locally: the approved-source projection, exact model and code matches, deterministic export and frozen-data guard. Owner approved. [Record](phase-11.md#11b--reproducible-lookup-data)
+- [x] **11C · Edge Function with mocked inference.** Verified locally with mocked replies: request boundaries, claim grounding, source rendering, and the recorded fallback through the UI. Owner approved. [Record](phase-11.md#11c--edge-function-with-mocked-inference)
+- [x] **11D · Model adapter and shared quota.** Verified locally: the exact free model payload with stubbed calls and the atomic limits on PostgreSQL 17. `supabase test db` is blocked because this laptop cannot run Docker. Owner approved. [Record](phase-11.md#11d--model-adapter-and-shared-quota)
+- [ ] **11E · Hosted verification and publication.** Verify the authorized free configuration, release to the existing Space URL, and the four live probes. Record any provider blocker and the resulting release mode.
+
+Follow the [Phase 11 delivery plan](phase-11.md) and the [copy-paste Claude Code prompts](phase-11-claude-prompts.md). Each checkpoint depends on the preceding one. Record evidence in Phase 11 before marking a step complete.
+
 ## Definition of done
 All mandatory gates verified or clearly pending (pending = not complete). No false citations or unsupported metrics. Corpus/source rights and synthetic labels remain clear. No required paid service or laptop ML inference. User can reproduce and explain architecture and tradeoffs. Resume claim reflects observed evidence only.
