@@ -93,6 +93,17 @@ def worker_backend(root, generator, session_factory):
     return answer
 
 
+def lookup_client(root: Path):
+    from repair_assistant.live_lookup import LiveLookup
+
+    try:
+        return LiveLookup.from_env(root, os.environ)
+    except ValueError as exc:
+        raise StartupError(
+            "Set both REPAIR_LOOKUP_SECRET and an HTTPS REPAIR_LOOKUP_URL, or neither."
+        ) from exc
+
+
 def build_server(root: Path, mode: str):
     if mode == "live":
         # The host's CUDA emulation must initialize before Torch or Transformers.
@@ -106,25 +117,26 @@ def build_server(root: Path, mode: str):
         generator = QwenGenerator("cuda")
         generator.warm_weights()
         service = UIService(root, worker_backend(root, generator, DemoSession), fixture=False)
-        return create_server(service, public_space=True, schedule=spaces.GPU(duration=GPU_SECONDS))
+        # Only the question box is scheduled on a GPU. Run live calls the lookup service.
+        return create_server(
+            service,
+            public_space=True,
+            schedule=spaces.GPU(duration=GPU_SECONDS),
+            live=lookup_client(root),
+        )
 
     from app import create_server, make_service
 
     if mode == "supabase":
-        from repair_assistant.live_lookup import LiveLookup
         from repair_assistant.ui import RuntimeUnavailable, UIService
 
         def examples_only(*_):
             raise RuntimeUnavailable
 
-        try:
-            live = LiveLookup.from_env(root, os.environ)
-        except ValueError as exc:
-            raise StartupError(
-                "Set both REPAIR_LOOKUP_SECRET and an HTTPS REPAIR_LOOKUP_URL, or neither."
-            ) from exc
         service = UIService(root, examples_only, fixture=False)
-        return create_server(service, public_space=True, live=live, examples_only=True)
+        return create_server(
+            service, public_space=True, live=lookup_client(root), examples_only=True
+        )
     return create_server(make_service(root=root), public_space=True)
 
 

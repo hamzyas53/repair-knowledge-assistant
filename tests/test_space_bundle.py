@@ -204,3 +204,35 @@ def test_supabase_server_offers_only_examples_without_model_packages(monkeypatch
     with pytest.raises(StartupError, match="HTTPS") as error:
         build_server(ROOT, "supabase")
     assert "private-value" not in str(error.value)
+
+
+@pytest.mark.skipif(importlib.util.find_spec("gradio") is None, reason="requires the UI extra")
+def test_zerogpu_server_schedules_only_the_question_box(monkeypatch):
+    import sys
+    from types import SimpleNamespace
+
+    from fastapi.testclient import TestClient
+
+    from deploy.space.space import build_server
+
+    scheduled = []
+
+    def gpu(**_):
+        return lambda fn: scheduled.append(fn.__name__) or fn
+
+    generator = SimpleNamespace(warm_weights=lambda: None)
+    monkeypatch.setitem(sys.modules, "spaces", SimpleNamespace(GPU=gpu))
+    monkeypatch.setattr("repair_assistant.generation.QwenGenerator", lambda _: generator)
+    monkeypatch.setenv("REPAIR_LOOKUP_URL", "https://project.example/lookup")
+    monkeypatch.setenv("REPAIR_LOOKUP_SECRET", "private-value")
+    with TestClient(build_server(ROOT, "live")) as client:
+        assert client.get("/healthz").json() == {"status": "ready", "mode": "live"}
+        config = client.get("/config")
+    assert scheduled == ["lookup"]
+    assert "private-value" not in config.text and "project.example" not in config.text
+    shown = {
+        item["props"].get("value")
+        for item in config.json()["components"]
+        if item["type"] == "button" and item["props"].get("visible", True)
+    }
+    assert {"Look up", "Run live", "Cited X17 answer", "X17 on Lark 220"} <= shown
