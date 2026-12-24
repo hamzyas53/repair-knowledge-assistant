@@ -1,12 +1,14 @@
 # Phase 11 delivery plan
 
-**Status.** Planned on 2026-12-23 UTC. The owner approved 11A and 11B on 2026-12-24. The owner approved 11C the same day. It is implemented locally with mocked inference. Phase 11D is implemented locally with stubbed services and the live switch off. The owner approved it the same day. [11D record](#11d--model-adapter-and-shared-quota) [11A record](#11a--recorded-frontend) · [11B record](#11b--reproducible-lookup-data) · [11C record](#11c--edge-function-with-mocked-inference) The published Phase 10 Space still uses ZeroGPU. This handoff verifies public provider metadata and documentation. It contains no OpenRouter inference results. [Phase 10 release and live evidence](phase-10.md#workspace-interface-update)
+**Status.** Released on 2026-12-24 as Space revision `fe7428a` on free ZeroGPU. [11E record](#11e--hosted-verification-and-publication) Planned on 2026-12-23 UTC. The owner approved 11A and 11B on 2026-12-24. The owner approved 11C the same day. It is implemented locally with mocked inference. Phase 11D is implemented locally with stubbed services and the live switch off. The owner approved it the same day. [11D record](#11d--model-adapter-and-shared-quota) [11A record](#11a--recorded-frontend) · [11B record](#11b--reproducible-lookup-data) · [11C record](#11c--edge-function-with-mocked-inference) [Phase 10 release and live evidence](phase-10.md#workspace-interface-update)
 
 Start with the [Claude Code prompts](phase-11-claude-prompts.md). Run them in order from the repository root and stop for owner review at each checkpoint.
 
 ## Decisions
 
 Owner direction, 2026-12-24. The existing Hugging Face Space is the only frontend and the [current live demo link](https://hmzysn-repair-knowledge-assistant.hf.space/) stays the same. Supabase performs retrieval and citation checks. OpenRouter performs live generation. This replaces the earlier GitHub Pages proposal.
+
+Release change, 2026-12-24. This free account cannot run the Space on CPU Basic, and ZeroGPU rejects an app without a GPU function. The owner approved keeping the ZeroGPU question box and adding the recorded and live examples beside it. The hardware and model-free Space choices below describe the original plan.
 
 | Component | Phase 11 choice |
 | --- | --- |
@@ -96,7 +98,7 @@ The planning checks verified all five prompt blocks and 37 local Markdown links.
 | 11B · Reproducible lookup data | Verified locally and approved by the owner on 2026-12-24. Not committed or deployed. [Record](#11b--reproducible-lookup-data) |
 | 11C · Edge Function with mocked inference | Verified locally with mocked replies and approved by the owner on 2026-12-24. Not committed or deployed. [Record](#11c--edge-function-with-mocked-inference) |
 | 11D · Model adapter and shared quota | Verified locally on 2026-12-24 with stubbed services and real PostgreSQL. `supabase test db` and the hosted stack are pending. Approved by the owner. Not deployed. [Record](#11d--model-adapter-and-shared-quota) |
-| 11E · Hosted verification and publication | In progress. The Supabase function passed all four hosted cases. The Space cutover failed on hardware and was rolled back. The verified ZeroGPU version is live. [Record](#11e--hosted-verification-and-publication) |
+| 11E · Hosted verification and publication | Released to the existing Space URL on 2026-12-24 as revision `fe7428a`. Recorded and live examples were verified publicly. The Space stays on ZeroGPU with its question box. [Record](#11e--hosted-verification-and-publication) |
 
 Record changed files, exact commands, outcomes, skipped checks, known limits, and the next phase's prerequisites after each checkpoint. Continue to update the repository's existing docs and checks as required by AGENTS.md.
 
@@ -292,3 +294,31 @@ Four earlier attempts between 01:09:05 and 01:10:07 received HTTP 429 from OpenR
 **Space cutover and rollback**
 
 The reviewed package was published as Space revision `78b3f6ab3bd092d406852dbfa5055ae2fa31bc38`, and all 33 files matched. Hugging Face then refused CPU Basic with HTTP 402, because this account needs a PRO subscription to move the Space to `cpu-basic`. On ZeroGPU the new package stopped with `No @spaces.GPU function detected during startup`. The verified Phase 10 files and `REPAIR_MODE=live` were restored as revision `935a615fce3c62b54b7cbf6cc5a24b698be2fa08`. All 32 files matched, and `/healthz` returned `ready/live` 60 seconds after the rollback started. The public demo was unavailable for a few minutes. The live switch was then turned off.
+
+**Combined release**
+
+The owner then approved adding both example groups to the existing ZeroGPU version. `space.py` passes the lookup client to the live server, and a test confirms that the question box is the only function scheduled on a GPU. The owner's instruction kept the public link unchanged.
+
+| Check | Outcome |
+| --- | --- |
+| Package | `deploy.make_space_bundle --target zerogpu` built SHA-256 `695d3a61cd84fb6bf6dea25ad2ac50b35da9d57429f34324775f427528b6c0ea`. A scan found no secret, evaluation data, or private path. The model preload entries belong to the GPU question box. |
+| Offline checks | Core suite 227 passed and 12 skipped. Quota suite 8 passed. UI environment 230 passed and 2 skipped. Chrome suite 7 passed. Deno 45 passed. Ruff and data validation passed. |
+| Release | Revision `fe7428ac59225a1c97d630dedd111b5e055646cc` from parent `935a615fce3c62b54b7cbf6cc5a24b698be2fa08`. All 33 files matched. It was ready on `zero-a10g` after 71 seconds, and the earlier version kept serving during the build. |
+| Recorded examples | All three passed in anonymous Chrome at 1360, 390, and 320 px at 01:24 UTC, with keyboard disclosure and no overflow. |
+| Live switch off | **Run live** showed "Live lookup unavailable" and used no quota. |
+
+Public **Run live** results in anonymous Chrome on 2026-12-24, requesting `liquid/lfm-3-1.7b:free` from the `liquid` provider:
+
+| Example | UTC | Path | Visible status | Claims | Source | Seconds |
+| --- | --- | --- | --- | ---: | --- | ---: |
+| `shared-x17` | 01:25:51 | Preflight, no model call | Clarification needed | 0 | None | 1.5 |
+| `lark-long-sheet-preview` | 01:26:06 | Model call | Answered | 1 | Physical page 1 | 7.1 |
+| `lark-x17` | 01:26:27 | Model call refused with 429 | Live lookup limit reached | 0 | None | 1.5 |
+| `lark-tray-depth` | 01:26:42 | Model call | Insufficient evidence | 0 | None | 3.5 |
+| `lark-x17`, retry | 01:27:25 | Model call | Answered | 1 | Physical page 2 | 10.1 |
+
+The function log explained the 429: the free model was "temporarily rate-limited upstream". This is shared provider capacity, not the project quota. No GPU notice appeared during live runs. At 01:27:24 the GPU question box was refused with "You have exceeded your ZeroGPU runs limit" while **Run live** answered in the same minute.
+
+The browser never contacted Supabase or OpenRouter, and the page and its requests did not contain the shared secret. The public page also loads Hugging Face's own Space header and Google fonts, which the local app does not.
+
+**Remaining limits.** The GPU question box was not completed on this revision because the anonymous GPU limit had been reached. Its last successful run is in the Phase 10 record. Live examples can hit the provider's shared limit, the 30-per-day budget, or six per minute. The Space sleeps after 48 hours without visits, and a cold start was not measured. `supabase test db` still needs Docker. The model-free Supabase Space package is built and tested but needs CPU hardware.

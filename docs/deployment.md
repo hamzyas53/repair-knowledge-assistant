@@ -1,33 +1,35 @@
 # Free deployment review
 
-**Status as of 2026-12-23.** The redesigned public workspace is running on free ZeroGPU. All 32 deployed files match the reviewed archive. Revision `ea27dbb` passed live readiness and three functional probes under the owner's included free quota. The anonymous test reached the provider's runs limit. [Public demo](https://hmzysn-repair-knowledge-assistant.hf.space/) · [Published revision](https://huggingface.co/spaces/hmzysn/repair-knowledge-assistant/commit/ea27dbb8ae1b29803fc60c84f9e6671adc6844db) · [Live results](../tasks/phase-10.md#workspace-interface-update)
+**Status as of 2026-12-24.** Space revision `fe7428a` is live on free ZeroGPU, and all 33 deployed files match the reviewed archive. It serves recorded examples, live examples through Supabase and OpenRouter, and the original GPU question box. [Public demo](https://hmzysn-repair-knowledge-assistant.hf.space/) · [Published revision](https://huggingface.co/spaces/hmzysn/repair-knowledge-assistant/commit/fe7428ac59225a1c97d630dedd111b5e055646cc) · [Release results](../tasks/phase-11.md#11e--hosted-verification-and-publication) · [Phase 10 GPU results](../tasks/phase-10.md#workspace-interface-update)
 
 ## OpenRouter and Supabase plan
 
-Phase 11 keeps the existing **Hugging Face Space** and its [current demo link](https://hmzysn-repair-knowledge-assistant.hf.space/) as the only frontend. **Supabase** handles retrieval and citation checks. **OpenRouter** serves **`liquid/lfm-3-1.7b:free`** for live generation. The verified ZeroGPU revision stays live until the replacement passes its checks. [Implementation plan](../tasks/phase-11.md) · [Claude Code prompts](../tasks/phase-11-claude-prompts.md) · [Selected model](https://openrouter.ai/liquid/lfm-3-1.7b:free)
+**Hardware result.** Hugging Face would not move this Space to CPU Basic without a PRO subscription. ZeroGPU stops an app that has no GPU function, so the model-free Supabase package cannot run on this free account. The released version keeps the GPU question box and adds **Run live**, which does not use the GPU.
+
+Phase 11 keeps the existing **Hugging Face Space** and its [current demo link](https://hmzysn-repair-knowledge-assistant.hf.space/) as the only frontend. **Supabase** handles retrieval and citation checks. **OpenRouter** serves **`liquid/lfm-3-1.7b:free`** for live generation. The GPU question box stays on the Space beside them. [Implementation plan](../tasks/phase-11.md) · [Claude Code prompts](../tasks/phase-11-claude-prompts.md) · [Selected model](https://openrouter.ai/liquid/lfm-3-1.7b:free)
 
 **Provider eligibility.** OpenRouter requires users to be at least 18. Its free NVIDIA Nemotron 3 Nano Omni endpoint is subject to NVIDIA's API trial terms, which limit trial use to internal testing and evaluation. Exclude that endpoint from the public demo. It also lacks `response_format` support, so the API cannot enforce the app's JSON response schema through that parameter. [OpenRouter eligibility](https://openrouter.ai/terms#2-eligibility) · [Model capabilities](https://openrouter.ai/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free) · [NVIDIA trial terms](https://assets.ngc.nvidia.com/products/api-catalog/legal/NVIDIA%20API%20Trial%20Terms%20of%20Service.pdf)
 
 The Space's Gradio server sends a reviewed example ID to a Supabase Edge Function. The function resolves the fixed question and printer model, retrieves passages from the approved synthetic corpus, and calls the selected OpenRouter model with those passages. It validates the answer and citation metadata before returning claims and source passages. Liquid may retain prompts for training, so only the fixed synthetic questions and approved excerpts reach the provider. The OpenRouter key lives in Supabase Edge Function secrets. [Supabase function secrets](https://supabase.com/docs/guides/functions/secrets) · [Liquid model disclosure](https://openrouter.ai/liquid/lfm-3-1.7b:free)
 
-The Space opens with recorded examples bundled in the Gradio app. Its server calls the Edge Function over HTTPS with a scoped secret, so the browser only contacts the Space. Prefer CPU Basic if the owner confirms it is free for this Space. Free compute may sleep between visits. [Spaces overview](https://huggingface.co/docs/hub/en/spaces-overview) · [Spaces hardware and pricing](https://huggingface.co/docs/hub/en/spaces-gpus)
+The Space opens with recorded examples bundled in the Gradio app. Its server calls the Edge Function over HTTPS with a scoped secret, so the browser only contacts the Space. Free compute may sleep between visits. [Spaces overview](https://huggingface.co/docs/hub/en/spaces-overview) · [Spaces hardware and pricing](https://huggingface.co/docs/hub/en/spaces-gpus)
 
-Start with keyword retrieval and exact model and error-code matching. `./.venv/Scripts/python.exe -m deploy.make_lookup_bundle` exports the approved passages and staged rankings offline. [Export record](../tasks/phase-11.md#11b--reproducible-lookup-data). Dense search is a separate option that would require an embedding model and a compatible index. Benchmark results belong to the evaluated MiniLM, BM25, cross-encoder, and Qwen stack. [Retrieval and answer contract](architecture.md#proposed-api-backed-deployment)
+Start with keyword retrieval and exact model and error-code matching. `./.venv/Scripts/python.exe -m deploy.make_lookup_bundle` exports the approved passages and staged rankings offline. [Export record](../tasks/phase-11.md#11b--reproducible-lookup-data). Dense search is a separate option that would require an embedding model and a compatible index. Benchmark results belong to the evaluated MiniLM, BM25, cross-encoder, and Qwen stack. [Retrieval and answer contract](architecture.md#api-backed-live-examples)
 
 OpenRouter documents a shared allowance of 50 free-model requests per day and 20 per minute for accounts that have purchased no credits. The Supabase function would enforce its own request budget for public visitors and use a free model without paid fallback. On provider quota errors or timeouts, it would report that live lookup is unavailable and offer the labeled recorded examples. Supabase's free invocation quota also applies. [OpenRouter rate limits](https://openrouter.ai/docs/api_reference/limits) · [Supabase invocation pricing](https://supabase.com/docs/guides/functions/pricing)
 
 | Setting | Where | Value |
 | --- | --- | --- |
-| `REPAIR_MODE` | Space variable | `supabase` |
+| `REPAIR_MODE` | Space variable | `live` for the released version. `supabase` starts the model-free version, which needs CPU hardware. |
 | `REPAIR_SPACE_ID` | Space variable | `hmzysn/repair-knowledge-assistant` |
 | `REPAIR_LOOKUP_URL` | Space secret | HTTPS address of the `repair-lookup` function |
 | `REPAIR_LOOKUP_SECRET` | Space and Supabase secrets | The same long random value in both places |
 | `OPENROUTER_API_KEY` | Supabase secret | The owner's key |
-| `REPAIR_LIVE_ENABLED` | Supabase secret | `true` only after approval. Any other value keeps live calls off. |
+| `REPAIR_LIVE_ENABLED` | Supabase secret | `true` in the released version. Any other value turns live calls off. |
 
-The function is public at the HTTP level with `verify_jwt = false` in `supabase/config.toml`, and it rejects any caller without the shared secret. It sends no CORS headers because browsers never call it. Build the Space package with `./.venv/Scripts/python.exe -m deploy.make_space_bundle --target supabase`. [Local verification](../tasks/phase-11.md#11d--model-adapter-and-shared-quota)
+The function is public at the HTTP level with `verify_jwt = false` in `supabase/config.toml`, and it rejects any caller without the shared secret. It sends no CORS headers because browsers never call it. Build the released Space package with `./.venv/Scripts/python.exe -m deploy.make_space_bundle --target zerogpu`. [Local verification](../tasks/phase-11.md#11d--model-adapter-and-shared-quota)
 
-Before releasing the replacement to the same Space URL, verify owner eligibility, approval, and free terms that allow public serving. Retest the cited Lark 220 X17 answer, shared X17 clarification, undocumented tray-depth abstention, and the recorded-example fallback with the provider unavailable. Record the selected model and observed results for the new backend. Implementation and hosted verification are pending.
+To stop live calls, set `REPAIR_LIVE_ENABLED` to `false` in Supabase. The page then reports that live lookup is unavailable, and recorded examples keep working. To restore the earlier version, publish the files from Space revision `ea27dbb` with `REPAIR_MODE=live`.
 
 ## Live verification
 

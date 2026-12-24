@@ -1,6 +1,6 @@
 # Repair Knowledge Assistant — Project blueprint
 
-The original notebook and evaluation scope is recorded below. The separate [Phase 11 delivery plan](phase-11.md) specifies the proposed deployment, with the existing Hugging Face Space as the frontend, Supabase for retrieval and citation checks, and OpenRouter for live generation. Use the [Claude Code prompts](phase-11-claude-prompts.md) one checkpoint at a time.
+The original notebook and evaluation scope is recorded below. The separate [Phase 11 delivery plan](phase-11.md) records the API-backed live examples, with the existing Hugging Face Space as the frontend, Supabase for retrieval and citation checks, and OpenRouter for live generation. Use the [Claude Code prompts](phase-11-claude-prompts.md) one checkpoint at a time.
 
 ## 1. Product and constraints
 

@@ -23,11 +23,11 @@ The Phase 7 notebook remains the inference and reproducibility entry point. Run 
 
 ## Recorded examples
 
-The **Recorded examples** buttons show three results saved from the live demo on December 23, 2026: a cited X17 answer, a model clarification, and an unsupported tray-depth question. They run no model and work in every launch mode, even while a live lookup is waiting. Each result names its question, model, capture time, and Space revision. **Example questions** only fill the form for a new lookup. This group is not in the deployed Space yet. [Phase 11A record](../tasks/phase-11.md#11a--recorded-frontend)
+The **Recorded examples** buttons show three results saved from the live demo on December 23, 2026: a cited X17 answer, a model clarification, and an unsupported tray-depth question. They run no model and work in every launch mode, even while a live lookup is waiting. Each result names its question, model, capture time, and Space revision. **Example questions** only fill the form for a new lookup. [Phase 11A record](../tasks/phase-11.md#11a--recorded-frontend)
 
 ## Live examples
 
-**Run live** sends the ID of one fixed example from the Gradio server to the lookup service. It appears only when `REPAIR_LOOKUP_URL` and `REPAIR_LOOKUP_SECRET` are both set. If the service fails or reaches its limit, the panel says so and the recorded examples keep working. The service has been tested only with mocked replies. In the planned Supabase Space mode, the workspace offers only recorded and live examples, and the question fields are read-only. [Phase 11D record](../tasks/phase-11.md#11d--model-adapter-and-shared-quota)
+**Run live** sends the ID of one fixed example from the Gradio server to the lookup service. It appears only when `REPAIR_LOOKUP_URL` and `REPAIR_LOOKUP_SECRET` are both set. If the service fails or reaches its limit, the panel says so and the recorded examples keep working. The free model is sometimes rate-limited by its provider, so a second try may be needed. The public demo offers this beside the GPU question box. [Release results](../tasks/phase-11.md#11e--hosted-verification-and-publication)
 
 ## Use the evidence
 
@@ -49,6 +49,16 @@ The question and evidence sit side by side on wide screens and stack on narrower
 The text boundary is 500 characters. The local server binds to loopback, allows four queued events and processes one workspace request at a time. Remote sharing, request access logs, Gradio analytics and run history are disabled. The hosted adapter returns after a 180-second deadline. A timed-out model call can finish in the background, and the adapter rejects overlapping model calls until it finishes.
 
 ## Live demo screenshots
+
+**Run live through Supabase and OpenRouter.** Captured on the public page in anonymous Chrome on December 24, 2026. The answer quotes page 1 of the synthetic Lark guide. [Revision `fe7428a`](https://huggingface.co/spaces/hmzysn/repair-knowledge-assistant/commit/fe7428ac59225a1c97d630dedd111b5e055646cc)
+
+![Public demo with a live Legal and Letter answer and its expanded page 1 citation](screenshots/live-openrouter-answer.png)
+
+**Recorded example on a phone.** The saved X17 answer names its capture time and revision.
+
+![Public demo at 390 pixels wide with the recorded X17 answer and expanded page 2 citation](screenshots/recorded-phone.png)
+
+**GPU question box.** The next two images show the earlier Phase 10 page.
 
 Captured in Chrome on December 23, 2026 with Dense retrieval and the owner's included free ZeroGPU allowance. Hugging Face's notification confirms that the Space acquired a GPU. [Revision `ea27dbb`](https://huggingface.co/spaces/hmzysn/repair-knowledge-assistant/commit/ea27dbb8ae1b29803fc60c84f9e6671adc6844db) · [Live retest](../tasks/phase-10.md#workspace-interface-update)
 

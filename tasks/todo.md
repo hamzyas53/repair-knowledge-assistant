@@ -89,7 +89,7 @@ See the [Phase 10 checkpoint](phase-10.md), [deployment review](../docs/deployme
 - [x] **11B · Reproducible lookup data.** Verified locally: the approved-source projection, exact model and code matches, deterministic export and frozen-data guard. Owner approved. [Record](phase-11.md#11b--reproducible-lookup-data)
 - [x] **11C · Edge Function with mocked inference.** Verified locally with mocked replies: request boundaries, claim grounding, source rendering, and the recorded fallback through the UI. Owner approved. [Record](phase-11.md#11c--edge-function-with-mocked-inference)
 - [x] **11D · Model adapter and shared quota.** Verified locally: the exact free model payload with stubbed calls and the atomic limits on PostgreSQL 17. `supabase test db` is blocked because this laptop cannot run Docker. Owner approved. [Record](phase-11.md#11d--model-adapter-and-shared-quota)
-- [ ] **11E · Hosted verification and publication.** Verify the authorized free configuration, release to the existing Space URL, and the four live probes. Record any provider blocker and the resulting release mode.
+- [x] **11E · Hosted verification and publication.** Verified publicly at the existing Space URL: recorded examples, the four live probes, and the outage message. CPU Basic needs a paid plan, so the release keeps ZeroGPU and its question box. [Record](phase-11.md#11e--hosted-verification-and-publication)
 
 Follow the [Phase 11 delivery plan](phase-11.md) and the [copy-paste Claude Code prompts](phase-11-claude-prompts.md). Each checkpoint depends on the preceding one. Record evidence in Phase 11 before marking a step complete.
 

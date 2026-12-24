@@ -14,7 +14,7 @@ All three modes start with the same verified Phase 2 corpus and Phase 3 Chroma i
 
 Dense remains the default. The standalone dense search retains the previous diagnostic `--top-k` option. Both hybrid modes use a fixed five-hit limit. An empty or small filtered pool returns fewer hits. All score ties break by ascending chunk ID.
 
-## Proposed API-backed deployment
+## API-backed live examples
 
 Phase 11 uses the existing BM25 implementation to stage keyword rankings over approved synthetic passages with exact printer-model and error-code filtering. The Supabase Edge Function resolves an approved example ID and sends that preset question and its selected passages to Liquid LFM3-1.7B Free through OpenRouter. The response preserves supported claims, clarification, insufficient evidence, and lookup failure as distinct outcomes. Each displayed claim must match a complete sentence in every passage it cites, and each citation retains its approved source and page or ticket ID. [Phase 11 contract](../tasks/phase-11.md#contract)
 
