@@ -1,0 +1,5 @@
+project_id = "repair-knowledge-assistant"
+
+# The Space server authenticates with REPAIR_LOOKUP_SECRET, which the handler checks itself.
+[functions.repair-lookup]
+verify_jwt = false

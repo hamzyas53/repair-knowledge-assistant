@@ -25,6 +25,7 @@ MODULES = (
     "image_input.py",
     "ingest.py",
     "lexical.py",
+    "live_lookup.py",
     "pipeline.py",
     "render.py",
     "rerank.py",
@@ -34,6 +35,10 @@ MODULES = (
     "vector_store.py",
     f"prompts/{PROMPT_VERSION}.prompt",
 )
+OUTPUTS = {
+    "zerogpu": "artifacts/phase-10/space.zip",
+    "supabase": "artifacts/phase-11/space-supabase.zip",
+}
 SYNTHETIC_PATHS = frozenset(SNAPSHOT_FILES[2:])
 
 
@@ -76,7 +81,7 @@ def public_sources(root: Path) -> dict[str, bytes]:
     return payload
 
 
-def build_bundle(root: Path, output: Path) -> str:
+def build_bundle(root: Path, output: Path, target: str = "zerogpu") -> str:
     payload = public_sources(root)
     payload.update({name: read_local(root, name) for name in REPO_FILES})
     payload.update({name: read_local(root, f"deploy/space/{name}") for name in SPACE_FILES})
@@ -86,6 +91,9 @@ def build_bundle(root: Path, output: Path) -> str:
         for line in payload["requirements-preview.txt"].splitlines()
         if not line.startswith((b"pydantic==", b"pydantic_core=="))
     )
+    if target == "supabase":
+        payload["README.md"] = read_local(root, "deploy/space/README-supabase.md")
+        payload["requirements.txt"] = b"# Model-free runtime.\npydantic==2.12.5\n"
     payload["requirements.txt"] = shared_requirements + b"\n" + payload["requirements.txt"]
     for module in MODULES:
         name = f"repair_assistant/{module}"
@@ -111,9 +119,11 @@ def build_bundle(root: Path, output: Path) -> str:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--output", type=Path, default=ROOT / "artifacts/phase-10/space.zip")
+    parser.add_argument("--target", choices=list(OUTPUTS), default="zerogpu")
+    parser.add_argument("--output", type=Path)
     args = parser.parse_args()
-    print(f"Space review ZIP SHA-256 {build_bundle(ROOT, args.output)}")
+    output = args.output or ROOT / OUTPUTS[args.target]
+    print(f"Space review ZIP SHA-256 {build_bundle(ROOT, output, args.target)}")
 
 
 if __name__ == "__main__":

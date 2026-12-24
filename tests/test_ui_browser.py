@@ -1,6 +1,10 @@
 import importlib.util
+import json
 import os
+import shutil
 import socket
+import subprocess
+import sys
 from pathlib import Path
 from threading import Event, Thread
 from time import monotonic, sleep
@@ -15,6 +19,7 @@ pytestmark = pytest.mark.skipif(
     importlib.util.find_spec("gradio") is None,
     reason="requires the optional UI extra",
 )
+MIN_TARGET = 44 - 0.01  # Chrome reports 44 px boxes with float rounding.
 approved = test_pipeline.approved
 hits = test_pipeline.hits
 
@@ -27,12 +32,12 @@ def serve():
 
     servers = []
 
-    def start(service):
+    def start(service, **options):
         sock = socket.socket()
         sock.bind(("127.0.0.1", 0))
         port = sock.getsockname()[1]
         server = uvicorn.Server(
-            uvicorn.Config(create_server(service), log_level="error", access_log=False)
+            uvicorn.Config(create_server(service, **options), log_level="error", access_log=False)
         )
         thread = Thread(target=server.run, kwargs={"sockets": [sock]}, daemon=True)
         servers.append((server, thread, sock))
@@ -203,7 +208,7 @@ def test_fixture_workspace_desktop_mobile_and_keyboard(serve, chrome):
         page.set_viewport_size({"width": width, "height": 900})
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), width
         for target in (submit, page.get_by_role("button", name="X17 on Lark 220")):
-            assert target.bounding_box()["height"] >= 44
+            assert target.bounding_box()["height"] >= MIN_TARGET
     page.set_viewport_size({"width": 390, "height": 844})
     if screenshots:
         page.screenshot(path=dest / "fixture-mobile.png", full_page=True)
@@ -329,3 +334,379 @@ def test_browser_upload_and_failures_use_injected_pipeline(
     citation.click()
     expect(page.locator("#answer .evidence pre")).to_be_visible()
     page.close()
+
+
+@pytest.mark.browser
+def test_recorded_examples_work_while_the_live_backend_is_stuck(serve, chrome):
+    from playwright.sync_api import expect
+
+    from app import ROOT
+
+    entered, release = Event(), Event()
+
+    def stuck(*_):
+        entered.set()
+        release.wait(timeout=60)
+        raise RuntimeError
+
+    url = serve(UIService(ROOT, stuck, fixture=False))
+    page = chrome.new_page(viewport={"width": 1440, "height": 960})
+    errors, external = [], []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.on(
+        "request",
+        lambda request: (
+            external.append(request.url)
+            if request.url.startswith(("http:", "https:")) and not request.url.startswith(url + "/")
+            else None
+        ),
+    )
+    screenshots = os.environ.get("REPAIR_UI_SCREENSHOTS")
+    try:
+        page.goto(url)
+        question = page.get_by_role("textbox", name="Question")
+        heading = page.locator("#result-heading")
+        claims = page.locator("#answer .claim")
+        expect(question).to_be_editable()
+        question.fill("Keep the model queue busy")
+        page.get_by_role("button", name="Look up", exact=True).click()
+        assert entered.wait(timeout=10)
+
+        x17 = page.get_by_role("button", name="Cited X17 answer")
+        shared = page.get_by_role("button", name="Shared X17 code")
+        depth = page.get_by_role("button", name="Undocumented tray depth")
+        x17.focus()
+        page.keyboard.press("Tab")
+        expect(shared).to_be_focused()
+        page.keyboard.press("Tab")
+        expect(depth).to_be_focused()
+        assert depth.evaluate("(button) => getComputedStyle(button).outlineStyle") == "solid"
+        page.keyboard.press("Enter")
+        expect(heading).to_have_text("Insufficient evidence")
+        expect(question).to_have_value("How deep is the Lark 220 with its trays closed?")
+        expect(claims).to_have_count(0)
+        page.keyboard.press("Shift+Tab")
+        page.keyboard.press("Space")
+        expect(heading).to_have_text("Clarification needed")
+        expect(page.locator("#answer")).to_contain_text("Which printer model is this for?")
+        expect(page.locator("#printer input")).to_have_value("Unspecified")
+        expect(claims).to_have_count(0)
+        page.keyboard.press("Shift+Tab")
+        page.keyboard.press("Enter")
+        expect(heading).to_have_text("Answered")
+        expect(page.locator("#printer input")).to_have_value("Lark 220")
+        expect(claims).to_have_count(1)
+        expect(page.locator("#answer .recorded-note")).to_contain_text("Recorded result.")
+        summary = page.locator("#answer .evidence summary")
+        excerpt = page.locator("#answer .evidence pre")
+        expect(summary).to_contain_text("Physical page 2")
+        expect(excerpt).to_be_hidden()
+        page.locator("#answer .recorded-note a").focus()
+        page.keyboard.press("Tab")
+        expect(summary).to_be_focused()
+        assert summary.evaluate("(el) => getComputedStyle(el).outlineStyle") == "solid"
+        page.keyboard.press("Enter")
+        expect(excerpt).to_be_visible()
+        expect(excerpt).to_contain_text("Compare the address on the Network Summary")
+        if screenshots:
+            page.screenshot(path=Path(screenshots) / "recorded-desktop.png", full_page=True)
+
+        for width in (390, 320):
+            page.set_viewport_size({"width": width, "height": 844})
+            for button, status in (
+                (shared, "Clarification needed"),
+                (depth, "Insufficient evidence"),
+                (x17, "Answered"),
+            ):
+                assert button.bounding_box()["height"] >= MIN_TARGET
+                button.click()
+                expect(heading).to_have_text(status)
+                expect(heading).to_be_in_viewport()
+            summary.click()
+            expect(excerpt).to_be_visible()
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), width
+            if screenshots:
+                page.screenshot(path=Path(screenshots) / f"recorded-{width}.png", full_page=True)
+        assert not release.is_set()
+        assert errors == []
+        assert external == []
+    finally:
+        release.set()
+        page.close()
+
+
+@pytest.fixture
+def lookup_service(tmp_path):
+    """Run the real Edge Function handler on loopback with scripted provider replies."""
+    from app import ROOT
+
+    local = ROOT / ".check-deps/deno/deno.exe"
+    deno = shutil.which("deno") or (str(local) if local.is_file() else None)
+    if deno is None:
+        pytest.skip("requires Deno on PATH or in .check-deps/deno")
+    script = tmp_path / "reply.txt"
+    process = subprocess.Popen(
+        [
+            deno,
+            "run",
+            "--no-remote",
+            "--no-prompt",
+            "--allow-net=127.0.0.1",
+            f"--allow-read={script}",
+            str(ROOT / "tests/lookup_mock_server.ts"),
+            "browser-test-secret",
+            str(script),
+        ],
+        stdout=subprocess.PIPE,
+        text=True,
+    )
+    try:
+        port = int(process.stdout.readline())
+        yield f"http://127.0.0.1:{port}/repair-lookup", script, process
+    finally:
+        process.kill()
+        process.wait(timeout=10)
+        process.stdout.close()
+
+
+@pytest.mark.browser
+def test_run_live_uses_the_real_function_and_falls_back_to_recorded(serve, chrome, lookup_service):
+    from playwright.sync_api import expect
+
+    from app import ROOT, make_service
+    from repair_assistant.live_lookup import LIVE_EXAMPLES, LiveLookup
+
+    endpoint, script, process = lookup_service
+    live = LiveLookup(ROOT, endpoint, "browser-test-secret")
+    url = serve(make_service(), live=live)
+    page = chrome.new_page(viewport={"width": 1440, "height": 960})
+    errors, external, bodies = [], [], []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.on(
+        "request",
+        lambda request: (
+            external.append(request.url)
+            if request.url.startswith(("http:", "https:")) and not request.url.startswith(url + "/")
+            else bodies.append(request.post_data or "")
+        ),
+    )
+    heading = page.locator("#result-heading")
+    answer = page.locator("#answer")
+    claims = page.locator("#answer .claim")
+    picker = page.locator("#live-example input")
+    run = page.get_by_role("button", name="Run live", exact=True)
+    recorded = page.get_by_role("button", name="Cited X17 answer")
+
+    def choose(key):
+        picker.click()
+        page.get_by_role("option", name=LIVE_EXAMPLES[key][0], exact=True).click()
+
+    def reply(text, *ids):
+        claim = {"text": text, "evidence_ids": list(ids)}
+        script.write_text(
+            json.dumps({"status": "answered", "reason_code": "supported", "claims": [claim]}),
+            encoding="utf-8",
+        )
+
+    page.goto(url)
+    expect(run).to_be_enabled()
+    expect(picker).to_have_value("X17 on Lark 220")
+
+    # Keyboard: the picker leads to Run live, then the cited passage opens in place.
+    reply("X17 <img src=x onerror=alert(1)> is a saved address problem.", "CITE-1")
+    picker.focus()
+    page.keyboard.press("Tab")
+    expect(run).to_be_focused()
+    assert run.evaluate("(button) => getComputedStyle(button).outlineStyle") == "solid"
+    page.keyboard.press("Enter")
+    expect(heading).to_have_text("Answered")
+    expect(answer).to_contain_text("Live result.")
+    expect(claims).to_have_count(1)
+    expect(claims).to_contain_text("X17 means the saved destination address differs")
+    expect(page.locator("#answer img")).to_have_count(0)
+    summary = page.locator("#answer .evidence summary")
+    expect(summary).to_contain_text("CITE-4 · SYNTHETIC · Physical page 2")
+    summary.focus()
+    page.keyboard.press("Enter")
+    expect(page.locator("#answer .evidence pre")).to_be_visible()
+    screenshots = os.environ.get("REPAIR_UI_SCREENSHOTS")
+    if screenshots:
+        page.screenshot(path=Path(screenshots) / "live-mock-desktop.png", full_page=True)
+
+    choose("lark-tray-depth")
+    reply("The printer is 420 mm deep with its trays closed.", "CITE-3")
+    run.click()
+    expect(heading).to_have_text("Insufficient evidence")
+    expect(page.get_by_role("textbox", name="Question")).to_have_value(
+        "How deep is the Lark 220 with its trays closed?"
+    )
+    expect(claims).to_have_count(0)
+    assert "420" not in answer.inner_text()
+
+    script.unlink()  # The shared code must be settled without a provider reply.
+    choose("shared-x17")
+    run.click()
+    expect(heading).to_have_text("Clarification needed")
+    expect(page.locator("#printer input")).to_have_value("Unspecified")
+    expect(claims).to_have_count(0)
+
+    for width in (390, 320):
+        page.set_viewport_size({"width": width, "height": 844})
+        choose("lark-long-sheet-preview")
+        reply(
+            "If the dialog still previews Letter, correct the document page size "
+            "before sending the job.",
+            "CITE-1",
+        )
+        assert run.bounding_box()["height"] >= MIN_TARGET
+        run.click()
+        expect(heading).to_have_text("Answered")
+        expect(heading).to_be_in_viewport()
+        expect(summary).to_contain_text("Physical page 1")
+        summary.click()
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), width
+        if screenshots:
+            page.screenshot(path=Path(screenshots) / f"live-mock-{width}.png", full_page=True)
+        for text, status in (
+            ("{private", "Live lookup unavailable"),
+            ("rate-limit", "Live lookup limit reached"),
+            ("hang", "Live lookup unavailable"),
+        ):
+            script.write_text(text, encoding="utf-8")
+            run.click()
+            expect(heading).to_have_text(status, timeout=8000)
+            expect(claims).to_have_count(0)
+            assert "private" not in answer.inner_text()
+            recorded.click()
+            expect(heading).to_have_text("Answered")
+            expect(answer).to_contain_text("Recorded result.")
+
+    # Opening a recorded example cancels a pending live run instead of being replaced by it.
+    script.write_text("hang", encoding="utf-8")
+    run.click()
+    expect(heading).to_have_text("Looking up documentation")
+    recorded.click()
+    expect(heading).to_have_text("Answered")
+    page.wait_for_timeout(1500)
+    expect(answer).to_contain_text("Recorded result.")
+
+    process.kill()
+    process.wait(timeout=10)
+    run.click()
+    expect(heading).to_have_text("Live lookup unavailable", timeout=8000)
+    recorded.click()
+    expect(answer).to_contain_text("Recorded result.")
+    assert "browser-test-secret" not in page.content() + "".join(bodies)
+    assert endpoint not in page.content() + "".join(bodies)
+    assert errors == []
+    assert external == []
+    page.close()
+
+
+@pytest.mark.browser
+def test_extracted_supabase_bundle_serves_recorded_and_live_examples(
+    chrome, lookup_service, tmp_path
+):
+    from zipfile import ZipFile
+
+    from playwright.sync_api import expect
+
+    from app import ROOT
+    from deploy.make_space_bundle import build_bundle
+
+    endpoint, script, lookup = lookup_service
+    root = tmp_path / "space"
+    build_bundle(ROOT, tmp_path / "space.zip", "supabase")
+    with ZipFile(tmp_path / "space.zip") as archive:
+        archive.extractall(root)
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        port = sock.getsockname()[1]
+    env = {name: value for name, value in os.environ.items() if name != "SPACE_ID"}
+    process = subprocess.Popen(
+        [sys.executable, "space.py", "--port", str(port)],
+        cwd=root,
+        env={
+            **env,
+            "PYTHONPATH": str(root),
+            "REPAIR_MODE": "supabase",
+            "REPAIR_LOOKUP_URL": endpoint,
+            "REPAIR_LOOKUP_SECRET": "browser-test-secret",
+        },
+    )
+    url = f"http://127.0.0.1:{port}"
+    try:
+        deadline = monotonic() + 30
+        while process.poll() is None and monotonic() < deadline:
+            with socket.socket() as probe:
+                if probe.connect_ex(("127.0.0.1", port)) == 0:
+                    break
+            sleep(0.1)
+        page = chrome.new_page(viewport={"width": 1440, "height": 960})
+        errors, external = [], []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        page.on(
+            "request",
+            lambda request: (
+                external.append(request.url)
+                if request.url.startswith(("http:", "https:"))
+                and not request.url.startswith(url + "/")
+                else None
+            ),
+        )
+        assert page.request.get(f"{url}/healthz").json() == {"status": "ready", "mode": "supabase"}
+        page.goto(url)
+        heading = page.locator("#result-heading")
+        claims = page.locator("#answer .claim")
+        run = page.get_by_role("button", name="Run live", exact=True)
+        recorded = page.get_by_role("button", name="Cited X17 answer")
+        question = page.get_by_role("textbox", name="Question")
+        expect(page.get_by_text("Recorded and live examples", exact=True)).to_be_visible()
+        expect(question).not_to_be_editable()
+        for hidden in ("Look up", "X17 on Lark 220", "Read sample label"):
+            expect(page.get_by_role("button", name=hidden, exact=True)).to_have_count(0)
+        for name, status in (
+            ("Shared X17 code", "Clarification needed"),
+            ("Undocumented tray depth", "Insufficient evidence"),
+            ("Cited X17 answer", "Answered"),
+        ):
+            page.get_by_role("button", name=name).click()
+            expect(heading).to_have_text(status)
+        expect(question).to_have_value("What does X17 mean?")
+
+        text = "X17 means the saved destination address differs from the current printer address."
+        claim = {"text": text, "evidence_ids": ["CITE-4"]}
+        script.write_text(
+            json.dumps({"status": "answered", "reason_code": "supported", "claims": [claim]}),
+            encoding="utf-8",
+        )
+        screenshots = os.environ.get("REPAIR_UI_SCREENSHOTS")
+        for width in (1440, 390, 320):
+            page.set_viewport_size({"width": width, "height": 844})
+            recorded.click()
+            expect(page.locator("#answer")).to_contain_text("Recorded result.")
+            run.click()
+            expect(page.locator("#answer")).to_contain_text("Live result.")
+            expect(claims).to_contain_text("X17 means the saved destination address differs")
+            summary = page.locator("#answer .evidence summary")
+            summary.focus()
+            page.keyboard.press("Enter")
+            expect(page.locator("#answer .evidence pre")).to_be_visible()
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), width
+            if screenshots:
+                page.screenshot(path=Path(screenshots) / f"supabase-{width}.png", full_page=True)
+        script.write_text("rate-limit", encoding="utf-8")
+        run.click()
+        expect(heading).to_have_text("Live lookup limit reached")
+        lookup.kill()
+        lookup.wait(timeout=10)
+        run.click()
+        expect(heading).to_have_text("Live lookup unavailable", timeout=8000)
+        recorded.click()
+        expect(page.locator("#answer")).to_contain_text("Recorded result.")
+        assert errors == []
+        assert external == []
+        page.close()
+    finally:
+        process.kill()
+        process.wait(timeout=10)

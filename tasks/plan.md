@@ -1,5 +1,7 @@
 # Repair Knowledge Assistant — Project blueprint
 
+The original notebook and evaluation scope is recorded below. The separate [Phase 11 delivery plan](phase-11.md) records the API-backed live examples, with the existing Hugging Face Space as the frontend, Supabase for retrieval and citation checks, and OpenRouter for live generation. Use the [Claude Code prompts](phase-11-claude-prompts.md) one checkpoint at a time.
+
 ## 1. Product and constraints
 
 Build a source-grounded assistant for ordinary office-printer support. Given a natural-language question, model identifier, symptom or error code, retrieve relevant pages and synthetic service tickets, answer briefly with verifiable references, or abstain. This is a portfolio demonstration of RAG engineering and evaluation, not an operational repair authority. Limit scope to documentation lookup, user-facing status messages, connectivity and paper/print-quality symptoms; exclude internal electrical/mechanical servicing and hazardous actions. Do not imply a synthetic ticket is an actual manufacturer record.

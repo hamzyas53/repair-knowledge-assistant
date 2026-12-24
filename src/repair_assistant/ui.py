@@ -3,14 +3,14 @@
 import json
 from base64 import b64decode
 from binascii import Error as Base64Error
-from collections.abc import Callable
+from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass
 from hashlib import sha256
 from html import escape, unescape
 from pathlib import Path
 
 from repair_assistant.chunking import OFFLINE_TOKENIZER
-from repair_assistant.config import RETRIEVAL_MODES, RetrievalMode, load_config
+from repair_assistant.config import RETRIEVAL_MODES, Config, RetrievalMode, load_config
 from repair_assistant.generation import Completion, Messages
 from repair_assistant.image_input import (
     MAX_BYTES,
@@ -22,10 +22,10 @@ from repair_assistant.image_input import (
     tesseract_ocr,
 )
 from repair_assistant.ingest import load_sources, source_units, unit_chunks
-from repair_assistant.pipeline import Answer, answer_question
+from repair_assistant.pipeline import Answer, AnswerTrace, DisplayClaim, answer_question
 from repair_assistant.render import cite, evidence_details
 from repair_assistant.retrieval import Hit, SearchResult
-from repair_assistant.schemas import Source
+from repair_assistant.schemas import Chunk, Source
 
 MAX_QUESTION = 500
 MAX_IMAGE_PAYLOAD = 4 * ((MAX_BYTES + 2) // 3)
@@ -37,6 +37,10 @@ EXAMPLES = (
     ("X17 on Lark 220", QUESTION, LARK),
     ("Shared error code", QUESTION, None),
     ("Missing specification", MISSING, LARK),
+)
+RECORDED_REVISION = "ea27dbb8ae1b29803fc60c84f9e6671adc6844db"
+RECORDED_COMMIT = (
+    "https://huggingface.co/spaces/hmzysn/repair-knowledge-assistant/commit/" + RECORDED_REVISION
 )
 STRATEGIES = (
     ("Dense", "dense"),
@@ -72,6 +76,27 @@ class FixtureGenerator:
         return Completion(self.reply, len(self.reply.split()))
 
 
+def evidence_chunks(
+    root: Path, source: Source, config: Config, keys: set[str] | None = None
+) -> Iterator[Chunk]:
+    _, units, _ = source_units(root, source, config)
+    for unit in units:
+        if keys is None or unit.key.locator() in keys:
+            yield from unit_chunks(source, unit, OFFLINE_TOKENIZER, config.chunking)
+
+
+def evidence_result(run_id: str, chunks: Iterable[Chunk]) -> SearchResult:
+    """Carry already selected passages to render_answer without a search."""
+    return SearchResult(
+        run_id=run_id,
+        status="ok",
+        index_fingerprint=run_id,
+        device=run_id,
+        duration_ms=0,
+        hits=[Hit(rank=n, cosine_similarity=0, chunk=chunk) for n, chunk in enumerate(chunks, 1)],
+    )
+
+
 def fixture_backend(root: Path) -> AnswerCall:
     config = load_config(root)
     sources = {
@@ -87,12 +112,8 @@ def fixture_backend(root: Path) -> AnswerCall:
     }
     chunks = {}
     for source_id, keys in locators.items():
-        source = sources[source_id]
-        _, units, _ = source_units(root, source, config)
-        for unit in units:
-            if unit.key.locator() in keys:
-                (chunk,) = unit_chunks(source, unit, OFFLINE_TOKENIZER, config.chunking)
-                chunks[chunk.evidence_key] = chunk
+        for chunk in evidence_chunks(root, sources[source_id], config, keys):
+            chunks[chunk.evidence_key] = chunk
 
     def answer(
         question: str,
@@ -200,10 +221,12 @@ def render_answer(
     sources: dict[str, Source],
     *,
     fixture: bool,
+    note: str = "",
 ) -> str:
+    """Return the escaped result card. The caller supplies `note` as trusted HTML."""
     hits = result.hits if result else []
     chunks = {hit.chunk.chunk_id: hit.chunk for hit in hits}
-    body = []
+    body = [note]
     cited = {}
     for claim in answer.claims:
         ids = " ".join(
@@ -274,6 +297,71 @@ def render_answer(
     else:
         title, message = "Lookup failed", "The pipeline encountered an error. Try again."
     return result_card("error", title, message, "".join(body))
+
+
+def recorded_examples(
+    root: Path, sources: dict[str, Source]
+) -> list[tuple[str, str, str | None, str]]:
+    """Render the Phase 10 live outcomes as (label, question, model, card), without a backend."""
+    # Outcomes are transcribed from the 2026-12-23 live run in tasks/phase-10.md. The capture kept
+    # only the cited passage, which is rebuilt here from the checksummed manual.
+    source = sources["synthetic-manual-lark"]
+    (chunk,) = evidence_chunks(root, source, load_config(root), {"synthetic-manual-lark#page=2"})
+    citation = cite("CITE-4", chunk, source)
+    result = evidence_result("recorded", [chunk])
+    trace = AnswerTrace(device="recorded", context_citations={"CITE-4": chunk.chunk_id})
+    records = (
+        (
+            "Cited X17 answer",
+            QUESTION,
+            LARK,
+            "20:43",
+            {
+                "status": "answered",
+                "claims": [
+                    DisplayClaim(
+                        text="X17 means the saved destination address differs from the current printer address.",
+                        citations=[citation],
+                    )
+                ],
+            },
+        ),
+        (
+            "Shared X17 code",
+            QUESTION,
+            None,
+            "20:44",
+            {
+                "status": "insufficient_evidence",
+                "clarifying_question": "Which printer model is this for?",
+            },
+        ),
+        (
+            "Undocumented tray depth",
+            MISSING,
+            LARK,
+            "20:44",
+            {
+                "status": "insufficient_evidence",
+                "message": "The cited passages did not directly support the generated answer.",
+            },
+        ),
+    )
+    examples = []
+    for label, question, model, time, outcome in records:
+        answer = Answer(reason_code="recorded", trace=trace, **outcome)
+        source_note = f" Source revision {escape(citation.revision)}." if answer.claims else ""
+        note = (
+            '<p class="recorded-note"><strong>Recorded result.</strong> '
+            f"“{escape(question)}” with printer model {'Lark 220' if model else 'unspecified'}. "
+            f"Saved from the live demo on December 23, 2026 at {time} UTC, revision "
+            f'<a href="{RECORDED_COMMIT}" target="_blank" rel="noopener noreferrer">'
+            f"{RECORDED_REVISION[:7]}</a>.{source_note}</p>"
+        )
+        # fixture=True omits ranks and timings, which these records do not carry.
+        card = render_answer(answer, result, sources, fixture=True, note=note)
+        examples.append((label, question, model, card))
+    return examples
 
 
 class UIService:

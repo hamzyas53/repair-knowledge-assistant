@@ -14,6 +14,12 @@ All three modes start with the same verified Phase 2 corpus and Phase 3 Chroma i
 
 Dense remains the default. The standalone dense search retains the previous diagnostic `--top-k` option. Both hybrid modes use a fixed five-hit limit. An empty or small filtered pool returns fewer hits. All score ties break by ascending chunk ID.
 
+## API-backed live examples
+
+Phase 11 uses the existing BM25 implementation to stage keyword rankings over approved synthetic passages with exact printer-model and error-code filtering. The Supabase Edge Function resolves an approved example ID and sends that preset question and its selected passages to Liquid LFM3-1.7B Free through OpenRouter. The response preserves supported claims, clarification, insufficient evidence, and lookup failure as distinct outcomes. Each displayed claim must match a complete sentence in every passage it cites, and each citation retains its approved source and page or ticket ID. [Phase 11 contract](../tasks/phase-11.md#contract)
+
+The current Python retrieval and validation behavior is the reference for compatibility tests. A later dense retrieval option could use Supabase pgvector and an embedding model shared by the indexed passages and incoming questions. Reevaluate retrieval and grounding when changing the search method or model. [Supabase pgvector](https://supabase.com/docs/guides/database/extensions/pgvector) · [Proposed deployment](deployment.md#openrouter-and-supabase-plan)
+
 ## Lexical ranking, fusion and reranking
 
 BM25Okapi uses the same deterministic tokenizer for the query and the filtered chunk text plus its declared model aliases. It case-folds English text and normalizes common dash variants before splitting. It keeps internal hyphens, periods, slashes and underscores in alphanumeric tokens. `E17` and `E170` therefore remain distinct, as do `FIC-LARK-220` and `FIC-LARK-2200`. Multiword aliases such as `Lark 220` use two tokens and retain full-phrase matching in the metadata filter. The lexical branch discards documents with no shared terms. A genuine match can have a zero or negative BM25 score in a small corpus. The vocabulary comes only from verified chunks and their aliases. The small filtered BM25 pool is rebuilt in memory per query, so its build time is included in the lexical stage measurement. [rank-bm25 package](https://pypi.org/project/rank-bm25/0.2.2/)

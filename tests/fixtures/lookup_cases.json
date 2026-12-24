@@ -1,0 +1,308 @@
+[
+  {
+    "name": "exact quote",
+    "example_id": "lark-x17",
+    "reply": "{\"status\": \"answered\", \"reason_code\": \"supported\", \"claims\": [{\"text\": \"X17 means the saved destination address differs from the current printer address.\", \"evidence_ids\": [\"CITE-4\"]}]}",
+    "status": "answered",
+    "reason_code": "supported",
+    "claims": [
+      {
+        "text": "X17 means the saved destination address differs from the current printer address.",
+        "evidence_ids": [
+          "CITE-4"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "extra whitespace",
+    "example_id": "lark-x17",
+    "reply": "{\"status\": \"answered\", \"reason_code\": \"supported\", \"claims\": [{\"text\": \" X17  means the saved destination address differs\\nfrom the current printer address. \", \"evidence_ids\": [\"CITE-4\"]}]}",
+    "status": "answered",
+    "reason_code": "supported",
+    "claims": [
+      {
+        "text": "X17 means the saved destination address differs from the current printer address.",
+        "evidence_ids": [
+          "CITE-4"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "fenced JSON",
+    "example_id": "lark-x17",
+    "reply": "```json\n{\"status\": \"answered\", \"reason_code\": \"supported\", \"claims\": [{\"text\": \"X17 means the saved destination address differs from the current printer address.\", \"evidence_ids\": [\"CITE-4\"]}]}\n```",
+    "status": "answered",
+    "reason_code": "supported",
+    "claims": [
+      {
+        "text": "X17 means the saved destination address differs from the current printer address.",
+        "evidence_ids": [
+          "CITE-4"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "legal quote",
+    "example_id": "lark-long-sheet-preview",
+    "reply": "{\"status\": \"answered\", \"reason_code\": \"supported\", \"claims\": [{\"text\": \"If the dialog still previews Letter, correct the document page size before sending the job.\", \"evidence_ids\": [\"CITE-1\"]}]}",
+    "status": "answered",
+    "reason_code": "supported",
+    "claims": [
+      {
+        "text": "If the dialog still previews Letter, correct the document page size before sending the job.",
+        "evidence_ids": [
+          "CITE-1"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "recovered paraphrase",
+    "example_id": "lark-x17",
+    "reply": "{\"status\": \"answered\", \"reason_code\": \"supported\", \"claims\": [{\"text\": \"X17 indicates a saved address mismatch.\", \"evidence_ids\": [\"CITE-4\", \"CITE-1\"]}, {\"text\": \"The tray holds 250 sheets.\", \"evidence_ids\": [\"CITE-2\"]}]}",
+    "status": "answered",
+    "reason_code": "manual_code_definition",
+    "claims": [
+      {
+        "text": "X17 means the saved destination address differs from the current printer address.",
+        "evidence_ids": [
+          "CITE-4"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "quote cited to a ticket",
+    "example_id": "lark-x17",
+    "reply": "{\"status\": \"answered\", \"reason_code\": \"supported\", \"claims\": [{\"text\": \"X17 means the saved destination address differs from the current printer address.\", \"evidence_ids\": [\"CITE-1\"]}]}",
+    "status": "answered",
+    "reason_code": "manual_code_definition",
+    "claims": [
+      {
+        "text": "X17 means the saved destination address differs from the current printer address.",
+        "evidence_ids": [
+          "CITE-4"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "invented tray depth",
+    "example_id": "lark-tray-depth",
+    "reply": "{\"status\": \"answered\", \"reason_code\": \"supported\", \"claims\": [{\"text\": \"The printer is 420 mm deep with its trays closed.\", \"evidence_ids\": [\"CITE-3\"]}]}",
+    "status": "insufficient_evidence",
+    "reason_code": "unsupported_claim",
+    "claims": []
+  },
+  {
+    "name": "one bad claim withholds all",
+    "example_id": "lark-long-sheet-preview",
+    "reply": "{\"status\": \"answered\", \"reason_code\": \"supported\", \"claims\": [{\"text\": \"If the dialog still previews Letter, correct the document page size before sending the job.\", \"evidence_ids\": [\"CITE-1\"]}, {\"text\": \"The main tray holds 250 sheets.\", \"evidence_ids\": [\"CITE-2\"]}]}",
+    "status": "insufficient_evidence",
+    "reason_code": "unsupported_claim",
+    "claims": []
+  },
+  {
+    "name": "one bad citation withholds all",
+    "example_id": "lark-long-sheet-preview",
+    "reply": "{\"status\": \"answered\", \"reason_code\": \"supported\", \"claims\": [{\"text\": \"If the dialog still previews Letter, correct the document page size before sending the job.\", \"evidence_ids\": [\"CITE-1\", \"CITE-2\"]}]}",
+    "status": "insufficient_evidence",
+    "reason_code": "unsupported_claim",
+    "claims": []
+  },
+  {
+    "name": "sentence fragment",
+    "example_id": "lark-long-sheet-preview",
+    "reply": "{\"status\": \"answered\", \"reason_code\": \"supported\", \"claims\": [{\"text\": \"correct the document page size before sending the job.\", \"evidence_ids\": [\"CITE-1\"]}]}",
+    "status": "insufficient_evidence",
+    "reason_code": "unsupported_claim",
+    "claims": []
+  },
+  {
+    "name": "metadata header",
+    "example_id": "lark-long-sheet-preview",
+    "reply": "{\"status\": \"answered\", \"reason_code\": \"supported\", \"claims\": [{\"text\": \"Section: Long sheets from the main tray\", \"evidence_ids\": [\"CITE-1\"]}]}",
+    "status": "insufficient_evidence",
+    "reason_code": "unsupported_claim",
+    "claims": []
+  },
+  {
+    "name": "model abstains",
+    "example_id": "lark-tray-depth",
+    "reply": "{\"status\": \"insufficient_evidence\", \"reason_code\": \"missing_evidence\", \"claims\": []}",
+    "status": "insufficient_evidence",
+    "reason_code": "missing_evidence",
+    "claims": []
+  },
+  {
+    "name": "conflict",
+    "example_id": "lark-tray-depth",
+    "reply": "{\"status\": \"insufficient_evidence\", \"reason_code\": \"conflicting_evidence\", \"claims\": []}",
+    "status": "insufficient_evidence",
+    "reason_code": "conflicting_evidence",
+    "claims": []
+  },
+  {
+    "name": "model asks for the printer",
+    "example_id": "lark-tray-depth",
+    "reply": "{\"status\": \"insufficient_evidence\", \"reason_code\": \"ambiguous_model\", \"claims\": []}",
+    "status": "clarification_needed",
+    "reason_code": "ambiguous_model",
+    "claims": []
+  },
+  {
+    "name": "model refuses",
+    "example_id": "lark-tray-depth",
+    "reply": "{\"status\": \"insufficient_evidence\", \"reason_code\": \"unsafe_request\", \"claims\": []}",
+    "status": "insufficient_evidence",
+    "reason_code": "unsafe_request",
+    "claims": []
+  },
+  {
+    "name": "broken JSON",
+    "example_id": "lark-x17",
+    "reply": "{broken",
+    "status": "unavailable",
+    "reason_code": "invalid_json",
+    "claims": []
+  },
+  {
+    "name": "text around JSON",
+    "example_id": "lark-x17",
+    "reply": "Answer: {}",
+    "status": "unavailable",
+    "reason_code": "invalid_json",
+    "claims": []
+  },
+  {
+    "name": "empty object",
+    "example_id": "lark-x17",
+    "reply": "{}",
+    "status": "unavailable",
+    "reason_code": "invalid_schema",
+    "claims": []
+  },
+  {
+    "name": "array",
+    "example_id": "lark-x17",
+    "reply": "[]",
+    "status": "unavailable",
+    "reason_code": "invalid_schema",
+    "claims": []
+  },
+  {
+    "name": "extra field",
+    "example_id": "lark-x17",
+    "reply": "{\"status\": \"answered\", \"reason_code\": \"supported\", \"claims\": [{\"text\": \"X17 means the saved destination address differs from the current printer address.\", \"evidence_ids\": [\"CITE-4\"]}], \"note\": \"hi\"}",
+    "status": "unavailable",
+    "reason_code": "invalid_schema",
+    "claims": []
+  },
+  {
+    "name": "unknown reason",
+    "example_id": "lark-x17",
+    "reply": "{\"status\": \"insufficient_evidence\", \"reason_code\": \"because\", \"claims\": []}",
+    "status": "unavailable",
+    "reason_code": "invalid_schema",
+    "claims": []
+  },
+  {
+    "name": "answer without claims",
+    "example_id": "lark-x17",
+    "reply": "{\"status\": \"answered\", \"reason_code\": \"supported\", \"claims\": []}",
+    "status": "unavailable",
+    "reason_code": "invalid_schema",
+    "claims": []
+  },
+  {
+    "name": "abstention with claims",
+    "example_id": "lark-x17",
+    "reply": "{\"status\": \"insufficient_evidence\", \"reason_code\": \"missing_evidence\", \"claims\": [{\"text\": \"X17 means the saved destination address differs from the current printer address.\", \"evidence_ids\": [\"CITE-4\"]}]}",
+    "status": "unavailable",
+    "reason_code": "invalid_schema",
+    "claims": []
+  },
+  {
+    "name": "claim without citations",
+    "example_id": "lark-x17",
+    "reply": "{\"status\": \"answered\", \"reason_code\": \"supported\", \"claims\": [{\"text\": \"X17 means the saved destination address differs from the current printer address.\", \"evidence_ids\": []}]}",
+    "status": "unavailable",
+    "reason_code": "invalid_schema",
+    "claims": []
+  },
+  {
+    "name": "blank claim",
+    "example_id": "lark-x17",
+    "reply": "{\"status\": \"answered\", \"reason_code\": \"supported\", \"claims\": [{\"text\": \" \", \"evidence_ids\": [\"CITE-4\"]}]}",
+    "status": "unavailable",
+    "reason_code": "invalid_schema",
+    "claims": []
+  },
+  {
+    "name": "numeric citation",
+    "example_id": "lark-x17",
+    "reply": "{\"status\": \"answered\", \"reason_code\": \"supported\", \"claims\": [{\"text\": \"X17 means the saved destination address differs from the current printer address.\", \"evidence_ids\": [4]}]}",
+    "status": "unavailable",
+    "reason_code": "invalid_schema",
+    "claims": []
+  },
+  {
+    "name": "unknown citation",
+    "example_id": "lark-x17",
+    "reply": "{\"status\": \"answered\", \"reason_code\": \"supported\", \"claims\": [{\"text\": \"X17 means the saved destination address differs from the current printer address.\", \"evidence_ids\": [\"CITE-9\"]}]}",
+    "status": "unavailable",
+    "reason_code": "invalid_citation",
+    "claims": []
+  },
+  {
+    "name": "duplicate citation",
+    "example_id": "lark-x17",
+    "reply": "{\"status\": \"answered\", \"reason_code\": \"supported\", \"claims\": [{\"text\": \"X17 means the saved destination address differs from the current printer address.\", \"evidence_ids\": [\"CITE-4\", \"CITE-4\"]}]}",
+    "status": "unavailable",
+    "reason_code": "invalid_citation",
+    "claims": []
+  },
+  {
+    "name": "inherited property as citation",
+    "example_id": "lark-x17",
+    "reply": "{\"status\": \"answered\", \"reason_code\": \"supported\", \"claims\": [{\"text\": \"X17 means the saved destination address differs from the current printer address.\", \"evidence_ids\": [\"constructor\"]}]}",
+    "status": "unavailable",
+    "reason_code": "invalid_citation",
+    "claims": []
+  },
+  {
+    "name": "link",
+    "example_id": "lark-x17",
+    "reply": "{\"status\": \"answered\", \"reason_code\": \"supported\", \"claims\": [{\"text\": \"See https://example.org\", \"evidence_ids\": [\"CITE-4\"]}]}",
+    "status": "unavailable",
+    "reason_code": "unsafe_model_text",
+    "claims": []
+  },
+  {
+    "name": "inline citation",
+    "example_id": "lark-x17",
+    "reply": "{\"status\": \"answered\", \"reason_code\": \"supported\", \"claims\": [{\"text\": \"See CITE-4\", \"evidence_ids\": [\"CITE-4\"]}]}",
+    "status": "unavailable",
+    "reason_code": "unsafe_model_text",
+    "claims": []
+  },
+  {
+    "name": "hazard",
+    "example_id": "lark-x17",
+    "reply": "{\"status\": \"answered\", \"reason_code\": \"supported\", \"claims\": [{\"text\": \"Bypass the safety interlock.\", \"evidence_ids\": [\"CITE-4\"]}]}",
+    "status": "unavailable",
+    "reason_code": "unsafe_model_text",
+    "claims": []
+  },
+  {
+    "name": "too long",
+    "example_id": "lark-x17",
+    "reply": "{\"status\": \"answered\", \"reason_code\": \"supported\", \"claims\": [{\"text\": \"word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word \", \"evidence_ids\": [\"CITE-4\"]}]}",
+    "status": "unavailable",
+    "reason_code": "answer_too_long",
+    "claims": []
+  }
+]

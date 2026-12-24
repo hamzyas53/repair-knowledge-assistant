@@ -2,9 +2,15 @@
 
 Repair Knowledge Assistant helps a reader look up a printer code, setting, or incident outcome and inspect the evidence behind the answer. It covers English, user-facing documentation for three fictional office printers. The hosted holdout and project-owner citation review are complete for all three retrieval modes. [Measured results](docs/results.md)
 
-**Updated public workspace verified on free ZeroGPU.** Revision `ea27dbb` returned one Lark 220 X17 claim with an expandable page 2 citation. The shared X17 query asked for the printer model, and the undocumented tray-depth query returned **Insufficient evidence** with zero claims. [Public demo](https://hmzysn-repair-knowledge-assistant.hf.space/) · [Live screenshots](docs/ui.md#live-demo-screenshots) · [Release verification](tasks/phase-10.md#workspace-interface-update)
+**Public demo running on free ZeroGPU.** The [demo](https://hmzysn-repair-knowledge-assistant.hf.space/) offers three ways to look something up:
 
-The offline Windows suite passed 184 tests, including Chrome checks for keyboard navigation, responsive controls, and expandable citations. Two tests require hosted runtimes. [Offline verification](tasks/phase-10.md#workspace-interface-update)
+- **Recorded examples** show three saved answers without running a model.
+- **Run live** sends one of four fixed questions to a Supabase Edge Function. It calls the free Liquid LFM3-1.7B model through OpenRouter and checks each claim against its cited passage.
+- **Look up** answers a typed question with the original Qwen pipeline on shared GPU time.
+
+On December 24, 2026, all four **Run live** questions returned the expected result on the public page. One needed a retry because the free model was temporarily rate-limited. [Release results](tasks/phase-11.md#11e--hosted-verification-and-publication) · [Screenshots](docs/ui.md#live-demo-screenshots) · [GPU pipeline verification](tasks/phase-10.md#workspace-interface-update)
+
+The offline Windows suite passed 227 core tests and eight quota tests on PostgreSQL. Seven Chrome tests cover keyboard navigation, responsive controls, expandable citations, and the live path with stubbed replies. The Edge Function has 45 Deno tests. [Phase 11 checks](tasks/phase-11.md)
 
 ## Web workspace
 

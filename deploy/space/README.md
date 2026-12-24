@@ -22,6 +22,8 @@ preload_from_hub:
 
 Look up user-facing printer codes and settings in three fictional guides and inspect the cited pages and fictional incident tickets. Keep customer information, serial numbers and private tickets out of questions.
 
-This package has two startup paths. **Fixture preview** runs on loopback with fixed examples and an original sample label. **Live mode** requires the explicitly configured free personal ZeroGPU Space. It runs the shared retrieval and answer pipeline with the three pinned upstream models. The public workspace accepts text questions. Shared GPU time is quota-limited and a sleeping Space can take time to wake. Check the underlying citations before relying on a claim.
+**Recorded examples** show saved answers without running a model. **Run live** sends the ID of one fixed synthetic example from this Space's server to a Supabase Edge Function, which asks a free model through OpenRouter and checks each claim against its cited passage. It uses no Space GPU time and shares a small daily limit.
+
+This package has two main startup paths. **Fixture preview** runs on loopback with fixed examples and an original sample label. **Live mode** requires the explicitly configured free personal ZeroGPU Space. It runs the shared retrieval and answer pipeline with the three pinned upstream models. The public workspace accepts text questions. Shared GPU time is quota-limited and a sleeping Space can take time to wake. Check the underlying citations before relying on a claim.
 
 The source bundle includes original synthetic fixtures. The three pinned pretrained models are Apache-2.0 and are downloaded from their upstream repositories in the hosted runtime. The model weights and held-out evaluation files are outside this bundle. [ZeroGPU limits](https://huggingface.co/docs/hub/en/spaces-zerogpu)

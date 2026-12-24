@@ -1,6 +1,7 @@
 """Phase 9 Gradio workspace. The command-line entry point binds only to loopback."""
 
 import argparse
+import os
 import sys
 from collections.abc import Callable, Iterator
 from concurrent.futures import Future, ThreadPoolExecutor
@@ -15,6 +16,7 @@ from fastapi.responses import Response
 
 from repair_assistant.config import RetrievalMode
 from repair_assistant.image_input import MAX_BYTES
+from repair_assistant.live_lookup import LIVE_EXAMPLES, LiveLookup
 from repair_assistant.pipeline import Answer
 from repair_assistant.retrieval import SearchResult
 from repair_assistant.ui import (
@@ -28,6 +30,7 @@ from repair_assistant.ui import (
     RuntimeUnavailable,
     UIService,
     fixture_backend,
+    recorded_examples,
 )
 
 ROOT = Path(__file__).resolve().parent
@@ -36,6 +39,11 @@ QUEUE_SIZE = 4
 LIVE_TIMEOUT_SECONDS = 180
 UNSPECIFIED = "unspecified"
 PRIVATE = {"api_visibility": "private", "concurrency_id": "workspace"}
+SHOW_ANSWER = """(...inputs) => {
+    if (matchMedia("(max-width: 860px)").matches)
+        document.querySelector("#answer").scrollIntoView();
+    return inputs;
+}"""
 Lookup = Callable[[str, str | None, RetrievalMode], Iterator[str]]
 LookupDecorator = Callable[[Lookup], Lookup]
 
@@ -92,8 +100,15 @@ def create_workspace(
     *,
     public_space: bool = False,
     schedule: LookupDecorator | None = None,
+    live: LiveLookup | None = None,
+    examples_only: bool = False,
 ) -> gr.Blocks:
-    if service.fixture:
+    if examples_only:
+        mode = "Recorded and live examples" if live else "Recorded examples"
+        mode_help = "Choose a recorded answer below."
+        if live:
+            mode_help += " Live runs share a small daily limit."
+    elif service.fixture:
         mode = "Fixture preview"
         mode_help = "Try a fixed example to preview a cited answer."
     elif public_space:
@@ -117,6 +132,11 @@ def create_workspace(
         yield WORKING
         yield service.lookup_code(model, code, strategy)
 
+    def run_live(example_id: str) -> Iterator[tuple[str, str, str]]:
+        _, question, model = LIVE_EXAMPLES.get(example_id, ("", "", None))
+        yield question, model or UNSPECIFIED, WORKING
+        yield question, model or UNSPECIFIED, live.run(example_id)
+
     with gr.Blocks(title=APP_TITLE, analytics_enabled=False, fill_width=True) as workspace:
         gr.HTML(
             '<a class="skip-link" href="#lookup-heading">Skip to lookup</a>'
@@ -139,12 +159,15 @@ def create_workspace(
                 )
                 question = gr.Textbox(
                     label="Question",
-                    placeholder="What does X17 mean?",
+                    placeholder="Choose an example below."
+                    if examples_only
+                    else "What does X17 mean?",
+                    interactive=not examples_only,
                     lines=2,
                     max_lines=5,
                     html_attributes=gr.InputHTMLAttributes(autocomplete="off"),
                     elem_id="question",
-                    info=f"Up to {MAX_QUESTION} characters",
+                    info=None if examples_only else f"Up to {MAX_QUESTION} characters",
                 )
                 with gr.Row(elem_id="selectors"):
                     model = gr.Dropdown(
@@ -152,7 +175,7 @@ def create_workspace(
                         value=UNSPECIFIED,
                         label="Printer model",
                         filterable=False,
-                        interactive=True,
+                        interactive=not examples_only,
                         elem_id="printer",
                     )
                     strategy = gr.Dropdown(
@@ -161,11 +184,16 @@ def create_workspace(
                         label="Retrieval strategy",
                         filterable=False,
                         interactive=True,
+                        visible=not examples_only,
                         elem_id="strategy",
                     )
                 with gr.Row(elem_classes="actions"):
                     submit = gr.Button(
-                        "Look up", variant="primary", elem_id="submit", elem_classes="btn"
+                        "Look up",
+                        variant="primary",
+                        elem_id="submit",
+                        elem_classes="btn",
+                        visible=not examples_only,
                     )
                     clear = gr.Button("Clear", elem_id="clear", elem_classes="btn")
                 gr.HTML(
@@ -175,11 +203,39 @@ def create_workspace(
                     apply_default_css=False,
                 )
                 gr.HTML(
-                    "<h3>Example questions</h3>",
+                    '<h3>Recorded examples</h3><p class="recorded-note">'
+                    "Show answers saved from the live demo. No model runs.</p>",
                     elem_classes="workspace-html",
                     apply_default_css=False,
                 )
                 with gr.Row(elem_classes="examples"):
+                    recorded = [
+                        (gr.Button(label, size="sm", elem_classes="btn"), values)
+                        for label, *values in recorded_examples(service.root, service.sources)
+                    ]
+                if live is not None:
+                    gr.HTML(
+                        '<h3>Live examples</h3><p class="recorded-note">'
+                        "Send one fixed question to the lookup service.</p>",
+                        elem_classes="workspace-html",
+                        apply_default_css=False,
+                    )
+                    live_example = gr.Dropdown(
+                        [(label, key) for key, (label, *_) in LIVE_EXAMPLES.items()],
+                        value=next(iter(LIVE_EXAMPLES)),
+                        label="Live example",
+                        filterable=False,
+                        interactive=True,
+                        elem_id="live-example",
+                    )
+                    run = gr.Button("Run live", elem_id="run-live", elem_classes="btn")
+                gr.HTML(
+                    "<h3>Example questions</h3>",
+                    visible=not examples_only,
+                    elem_classes="workspace-html",
+                    apply_default_css=False,
+                )
+                with gr.Row(elem_classes="examples", visible=not examples_only):
                     for label, example, sample_model in EXAMPLES:
                         gr.Button(label, size="sm", elem_classes="btn").click(
                             lambda q=example, m=sample_model: (q, m or UNSPECIFIED),
@@ -242,6 +298,29 @@ def create_workspace(
             show_progress="minimal",
             **PRIVATE,
         )
+        running = None
+        if live is not None:
+            running = run.click(
+                run_live,
+                live_example,
+                [question, model, answer],
+                js=SHOW_ANSWER,
+                show_progress="minimal",
+                api_visibility="private",
+                concurrency_id="live-lookup",
+                concurrency_limit=QUEUE_SIZE,
+            )
+        for button, (example, sample_model, card) in recorded:
+            # Skip the queue so a slow or failed live lookup cannot block a recorded result.
+            button.click(
+                lambda q=example, m=sample_model, c=card: (q, m or UNSPECIFIED, c),
+                outputs=[question, model, answer],
+                js=SHOW_ANSWER,
+                cancels=running,
+                queue=False,
+                show_progress="hidden",
+                api_visibility="private",
+            )
         clear.click(
             lambda: ("", UNSPECIFIED, "dense", EMPTY, "", None, ""),
             outputs=[question, model, strategy, answer, notice, image_model, code],
@@ -250,6 +329,7 @@ def create_workspace(
                 if (input) input.value = "";
                 return [];
             }""",
+            cancels=running,
             **PRIVATE,
         )
         if service.fixture:
@@ -298,12 +378,16 @@ def create_server(
     *,
     public_space: bool = False,
     schedule: LookupDecorator | None = None,
+    live: LiveLookup | None = None,
+    examples_only: bool = False,
 ) -> FastAPI:
     server = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     request_limit = 8192 if public_space else MAX_IMAGE_PAYLOAD + 4096
 
     @server.get("/healthz")
     def health() -> dict[str, str]:
+        if examples_only:
+            return {"status": "ready", "mode": "supabase"}
         return {"status": "ready", "mode": "fixture" if service.fixture else "live"}
 
     @server.middleware("http")
@@ -325,7 +409,13 @@ def create_server(
 
     return gr.mount_gradio_app(
         server,
-        create_workspace(service, public_space=public_space, schedule=schedule),
+        create_workspace(
+            service,
+            public_space=public_space,
+            schedule=schedule,
+            live=live,
+            examples_only=examples_only,
+        ),
         path="/",
         show_error=False,
         blocked_paths=[str(service.root.resolve())],
@@ -359,7 +449,7 @@ def main() -> None:
     if on_kaggle():
         parser.error("Use the notebook interface for hosted execution.")
     uvicorn.run(
-        create_server(make_service(args.mode)),
+        create_server(make_service(args.mode), live=LiveLookup.from_env(ROOT, os.environ)),
         host="127.0.0.1",
         port=args.port,
         access_log=False,

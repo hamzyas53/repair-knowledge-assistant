@@ -1,4 +1,4 @@
-"""Bootstrap the audited bundle on loopback or an explicitly selected ZeroGPU Space."""
+"""Bootstrap the audited bundle on loopback or an explicitly selected Space."""
 
 import argparse
 import json
@@ -30,13 +30,15 @@ class StartupError(ValueError):
 def deployment_mode(env: Mapping[str, str], *, linux: bool) -> str:
     mode = env.get("REPAIR_MODE", "fixture")
     identity = env.get("SPACE_ID")
-    if mode == "fixture" and not identity:
+    if mode in ("fixture", "supabase") and not identity:
         return mode
-    if mode != "live":
+    if mode not in ("live", "supabase"):
         raise StartupError(
-            "Select fixture for loopback or explicitly set REPAIR_MODE=live on ZeroGPU."
+            "Select fixture for loopback or explicitly set REPAIR_MODE to live or supabase."
         )
-    if not linux or env.get("ACCELERATOR") != "zero" or env.get("SPACES_ZERO_GPU") != "1":
+    if mode == "live" and (
+        not linux or env.get("ACCELERATOR") != "zero" or env.get("SPACES_ZERO_GPU") != "1"
+    ):
         raise StartupError("Live mode requires the Hugging Face ZeroGPU hardware setting.")
     if not identity or identity != env.get("REPAIR_SPACE_ID") or identity.count("/") != 1:
         raise StartupError("Set REPAIR_SPACE_ID to the approved owner and Space name.")
@@ -91,6 +93,17 @@ def worker_backend(root, generator, session_factory):
     return answer
 
 
+def lookup_client(root: Path):
+    from repair_assistant.live_lookup import LiveLookup
+
+    try:
+        return LiveLookup.from_env(root, os.environ)
+    except ValueError as exc:
+        raise StartupError(
+            "Set both REPAIR_LOOKUP_SECRET and an HTTPS REPAIR_LOOKUP_URL, or neither."
+        ) from exc
+
+
 def build_server(root: Path, mode: str):
     if mode == "live":
         # The host's CUDA emulation must initialize before Torch or Transformers.
@@ -104,10 +117,26 @@ def build_server(root: Path, mode: str):
         generator = QwenGenerator("cuda")
         generator.warm_weights()
         service = UIService(root, worker_backend(root, generator, DemoSession), fixture=False)
-        return create_server(service, public_space=True, schedule=spaces.GPU(duration=GPU_SECONDS))
+        # Only the question box is scheduled on a GPU. Run live calls the lookup service.
+        return create_server(
+            service,
+            public_space=True,
+            schedule=spaces.GPU(duration=GPU_SECONDS),
+            live=lookup_client(root),
+        )
 
     from app import create_server, make_service
 
+    if mode == "supabase":
+        from repair_assistant.ui import RuntimeUnavailable, UIService
+
+        def examples_only(*_):
+            raise RuntimeUnavailable
+
+        service = UIService(root, examples_only, fixture=False)
+        return create_server(
+            service, public_space=True, live=lookup_client(root), examples_only=True
+        )
     return create_server(make_service(root=root), public_space=True)
 
 
@@ -140,10 +169,11 @@ def main() -> int:
 
     import uvicorn
 
+    on_space = "SPACE_ID" in os.environ
     uvicorn.run(
         server,
-        host="0.0.0.0" if mode == "live" else "127.0.0.1",
-        port=7860 if mode == "live" else args.port,
+        host="0.0.0.0" if on_space else "127.0.0.1",
+        port=7860 if on_space else args.port,
         access_log=False,
         log_level="warning",
         proxy_headers=False,

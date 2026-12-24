@@ -181,7 +181,7 @@ body,
   border: 0;
 }
 #selectors > .form { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); }
-#selectors .block, #image-fields .block {
+#selectors .block, #image-fields .block, #live-example {
   min-width: 0 !important;
   border: 1px solid var(--p-line);
   border-radius: 6px;
@@ -191,8 +191,9 @@ body,
   padding-inline-end: 28px;
   text-overflow: ellipsis;
 }
-#selectors label, #image-fields label, #question label { color: var(--p-ink); }
+#selectors label, #image-fields label, #question label, #live-example label { color: var(--p-ink); }
 #selectors .block:not(:focus-within) [role="listbox"],
+#live-example:not(:focus-within) [role="listbox"],
 #image-fields .block:not(:focus-within) [role="listbox"] { display: none; }
 
 #workspace :is(.actions, .examples) { gap: 8px; }
@@ -273,6 +274,8 @@ body,
 }
 .source-guide dt { margin-bottom: 4px; color: var(--p-ink); font-weight: 650; }
 .source-guide dd { color: var(--p-muted); font-size: .88rem; }
+.recorded-note { color: var(--p-muted); font-size: .83rem; line-height: 1.5; }
+.recorded-note a { color: var(--p-accent); text-decoration: underline; }
 .claim { padding-block: 12px; color: var(--p-ink); line-height: 1.6; }
 .claim + .claim { border-top: 1px solid var(--p-line); }
 .citation-id {
