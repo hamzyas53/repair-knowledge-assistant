@@ -1,5 +1,6 @@
 """Store the lookup secrets in Supabase and the Space. The owner runs this in a terminal."""
 
+import argparse
 import json
 import secrets
 import subprocess
@@ -9,28 +10,24 @@ from tempfile import TemporaryDirectory
 
 ROOT = Path(__file__).resolve().parents[1]
 CLI = ROOT / ".check-deps/supabase/supabase.exe"
-PROJECT = "repair-knowledge-assistant"
 SPACE = "hmzysn/repair-knowledge-assistant"
-
-
-def find_project(listing: str) -> str:
-    projects = json.loads(listing[listing.index("{") :])["projects"]
-    refs = [project["ref"] for project in projects if project["name"] == PROJECT]
-    if len(refs) != 1:
-        raise SystemExit(f"Create one Supabase project named {PROJECT}, then run this again.")
-    return refs[0]
 
 
 def main() -> None:
     from huggingface_hub import HfApi
 
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("project", help="Supabase project ID")
+    ref = parser.parse_args().project
     listing = subprocess.run(
         [CLI, "projects", "list", "--output-format", "json"],
         capture_output=True,
         text=True,
         check=True,
     )
-    ref = find_project(listing.stdout)
+    projects = json.loads(listing.stdout[listing.stdout.index("{") :])["projects"]
+    if ref not in [project["ref"] for project in projects]:
+        raise SystemExit("This account has no Supabase project with that ID. Nothing was changed.")
     space = HfApi()
     if space.whoami()["name"] != SPACE.split("/")[0]:
         raise SystemExit("Sign in to the Hugging Face account that owns the Space.")

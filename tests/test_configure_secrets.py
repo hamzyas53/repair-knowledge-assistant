@@ -10,11 +10,11 @@ from deploy import configure_secrets as setup
 KEY = "sk-or-test-key"
 
 
-@pytest.mark.parametrize("key", [KEY, "pasted-something-else"])
-def test_setup_stores_secrets_without_printing_them(tmp_path, monkeypatch, capsys, key):
-    listing = "Warning: old flag\n" + json.dumps(
-        {"projects": [{"ref": "other", "name": "Other"}, {"ref": "abc", "name": setup.PROJECT}]}
-    )
+@pytest.mark.parametrize(
+    ("project", "key"), [("abc", KEY), ("abc", "pasted-something-else"), ("missing", KEY)]
+)
+def test_setup_stores_secrets_without_printing_them(tmp_path, monkeypatch, capsys, project, key):
+    listing = "Warning: old flag\n" + json.dumps({"projects": [{"ref": "other"}, {"ref": "abc"}]})
     sent, stored = [], {}
 
     def run(command, **_):
@@ -32,7 +32,8 @@ def test_setup_stores_secrets_without_printing_them(tmp_path, monkeypatch, capsy
     monkeypatch.setattr(setup.subprocess, "run", run)
     monkeypatch.setattr(setup, "getpass", lambda _: key)
     monkeypatch.setattr(setup, "ROOT", tmp_path)
-    if key != KEY:
+    monkeypatch.setattr(sys, "argv", ["configure_secrets.py", project])
+    if (project, key) != ("abc", KEY):
         with pytest.raises(SystemExit, match="Nothing was changed"):
             setup.main()
         assert not stored and not (tmp_path / ".env").exists()
@@ -46,8 +47,3 @@ def test_setup_stores_secrets_without_printing_them(tmp_path, monkeypatch, capsy
     assert not sent[0].exists()
     output = capsys.readouterr().out
     assert secret not in output and KEY not in output
-
-
-def test_setup_stops_unless_the_named_project_is_unique():
-    with pytest.raises(SystemExit, match="named repair-knowledge-assistant"):
-        setup.find_project('{"projects":[{"ref":"other","name":"Other"}]}')

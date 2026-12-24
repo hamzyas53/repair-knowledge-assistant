@@ -260,7 +260,7 @@ The structural graph is current. `graphify update src/repair_assistant --no-clus
 
 ### 11E · Hosted verification and publication
 
-**Owner decisions on 2026-12-24.** The owner approved OpenRouter and Supabase hosting, confirmed being at least 18, and accepted the provider terms for this public demo. The lookup gets its own free Supabase project named `repair-knowledge-assistant`, because the existing project runs an unrelated app. The existing Space moves to CPU Basic and keeps its public link. The branch `phase-11-supabase-lookup` was pushed to GitHub and `main` was left unchanged.
+**Owner decisions on 2026-12-24.** The owner approved OpenRouter and Supabase hosting, confirmed being at least 18, and accepted the provider terms for this public demo. The lookup gets its own new Supabase project, `hemngfawkupokaacctot`, because the existing project runs an unrelated app. The existing Space moves to CPU Basic and keeps its public link. The branch `phase-11-supabase-lookup` was pushed to GitHub and `main` was left unchanged.
 
 **Read-only checks before any hosted change**
 
