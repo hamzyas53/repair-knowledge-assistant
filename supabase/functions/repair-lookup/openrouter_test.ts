@@ -48,6 +48,11 @@ async function run(
     secret: "caller",
     generate: liveGenerate((name) => env[name], send),
   });
+  const log = console.error;
+  console.error = (...parts: unknown[]) => {
+    const line = parts.join(" ");
+    assert(!/test-openrouter|test-database/.test(line) && line.length < 340);
+  };
   const response = await handler(
     new Request("http://127.0.0.1/", {
       method: "POST",
@@ -58,6 +63,7 @@ async function run(
       body: JSON.stringify({ example_id: id }),
     }),
   );
+  console.error = log;
   const text = await response.text();
   for (const hidden of ["private", "test-openrouter", "test-database"]) {
     assert(!text.includes(hidden), hidden);
@@ -197,9 +203,7 @@ Deno.test("nothing is sent for shared X17 or while the switch is off", async () 
     [shared.http, shared.body.status, shared.sent],
     [200, "clarification_needed", []],
   );
-  const log = console.error;
-  console.error = () => {};
-  try {
+  {
     for (
       const change of [
         { REPAIR_LIVE_ENABLED: "" },
@@ -220,8 +224,6 @@ Deno.test("nothing is sent for shared X17 or while the switch is off", async () 
         [503, "live_disabled", []],
       );
     }
-  } finally {
-    console.error = log;
   }
 });
 

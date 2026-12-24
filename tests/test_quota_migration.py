@@ -13,7 +13,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 LOCAL = ROOT / ".check-deps/postgres/pgsql/bin"
 BIN = Path(found).parent if (found := shutil.which("postgres")) else LOCAL
-MIGRATION = ROOT / "supabase/migrations/20261224000000_lookup_quota.sql"
+MIGRATIONS = sorted((ROOT / "supabase/migrations").glob("*.sql"))
 RESERVE = "select public.reserve_lookup_attempt()"
 pytestmark = pytest.mark.skipif(
     not any(BIN.glob("postgres*")), reason="requires PostgreSQL on PATH or in .check-deps/postgres"
@@ -69,7 +69,8 @@ def database(tmp_path_factory):
     tool("pg_ctl", "-D", data, "-l", str(work / "log"), "-o", options, "-w", "start", **quiet)
     try:
         sql(ROLES)
-        sql(MIGRATION.read_text(encoding="utf-8"))
+        for migration in MIGRATIONS:
+            sql(migration.read_text(encoding="utf-8"))
         sql("create table attempts (accepted boolean)")
         sql.tool, sql.work = tool, work
         yield sql
@@ -177,3 +178,10 @@ def test_a_missing_counter_fails_instead_of_granting_attempts(sql):
     failed = sql(f"begin; delete from private.lookup_quota; {RESERVE}; rollback", check=False)
     assert failed.returncode != 0 and "returned no rows" in failed.stderr
     assert used(sql) == "0|0"
+
+
+def test_quota_update_has_the_where_clause_that_supabase_requires(sql):
+    # Hosted API sessions load safeupdate, which plain PostgreSQL does not include.
+    source = sql("select prosrc from pg_proc where proname = 'reserve_lookup_attempt'")
+    updates = [part.split(";")[0] for part in source.split("update private.lookup_quota set")[1:]]
+    assert len(updates) == 1 and "where singleton" in updates[0]

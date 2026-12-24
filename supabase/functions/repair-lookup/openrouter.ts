@@ -121,16 +121,17 @@ export function liveGenerate(
       redirect: "error",
       signal,
     });
-    if (!response.ok) {
-      await response.body?.cancel();
-      if (response.status === 429) throw new RateLimited();
-      throw new Error("provider rejected the request");
-    }
-    // OpenRouter can report a provider failure inside a 200 response.
-    const body = await response.json();
+    // OpenRouter can also report a provider failure inside a 200 response.
+    const body = await response.json().catch(() => null);
     const choice = body?.choices?.[0];
     const error = body?.error ?? choice?.error;
-    if (error?.code === 429) throw new RateLimited();
+    if (!response.ok || error) {
+      // Private function log only. The caller gets a fixed message.
+      const detail = [error?.message, error?.metadata?.raw].join(" ");
+      console.error("provider refused", response.status, detail.slice(0, 300));
+    }
+    if (response.status === 429 || error?.code === 429) throw new RateLimited();
+    if (!response.ok) throw new Error("provider rejected the request");
     const content = choice?.message?.content;
     if (
       error || choice?.finish_reason !== "stop" || typeof content !== "string"
