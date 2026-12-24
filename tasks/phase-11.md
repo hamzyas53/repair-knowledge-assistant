@@ -96,7 +96,7 @@ The planning checks verified all five prompt blocks and 37 local Markdown links.
 | 11B · Reproducible lookup data | Verified locally and approved by the owner on 2026-12-24. Not committed or deployed. [Record](#11b--reproducible-lookup-data) |
 | 11C · Edge Function with mocked inference | Verified locally with mocked replies and approved by the owner on 2026-12-24. Not committed or deployed. [Record](#11c--edge-function-with-mocked-inference) |
 | 11D · Model adapter and shared quota | Verified locally on 2026-12-24 with stubbed services and real PostgreSQL. `supabase test db` and the hosted stack are pending. Approved by the owner. Not deployed. [Record](#11d--model-adapter-and-shared-quota) |
-| 11E · Hosted verification and publication | In progress. Scope approved. Waiting for the owner's new Supabase project and OpenRouter key. The public Space is unchanged. [Record](#11e--hosted-verification-and-publication) |
+| 11E · Hosted verification and publication | In progress. The Supabase function passed all four hosted cases. The Space cutover failed on hardware and was rolled back. The verified ZeroGPU version is live. [Record](#11e--hosted-verification-and-publication) |
 
 Record changed files, exact commands, outcomes, skipped checks, known limits, and the next phase's prerequisites after each checkpoint. Continue to update the repository's existing docs and checks as required by AGENTS.md.
 
@@ -273,3 +273,22 @@ The structural graph is current. `graphify update src/repair_assistant --no-clus
 | OpenRouter endpoint | `liquid`, zero prompt and completion prices, operational. OpenRouter and Liquid both require users to be at least 18. [OpenRouter terms](https://openrouter.ai/terms) · [Liquid terms](https://www.liquid.ai/terms-conditions) |
 
 The owner runs [configure_secrets.py](../deploy/configure_secrets.py) to enter the OpenRouter key. It stores the secrets without printing them and leaves live calls off.
+
+**Hosted function on project `hemngfawkupokaacctot`**
+
+The owner entered the secrets. The first live test found that Supabase loads `safeupdate` for API sessions, which rejected the quota function's `UPDATE` without a `WHERE` clause. Each attempt stopped at `quota_unavailable` before any model call. The owner approved [a second migration](../supabase/migrations/20261224010000_quota_update_where.sql) that adds the clause. A read-only query confirmed that `service_role` can run the function, that `anon` and `authenticated` cannot, and that `service_role` has no access to the `private` schema. A direct API call with the publishable key returned 401 permission denied.
+
+These cases went through the protected endpoint and the Space adapter on 2026-12-24. The function requests only `liquid/lfm-3-1.7b:free` from the `liquid` provider.
+
+| Example | UTC | Path | Result | Claims | Source | Seconds |
+| --- | --- | --- | --- | ---: | --- | ---: |
+| `shared-x17` | 01:09:04 | Preflight, no model call | Clarification needed | 0 | None | 0.7 |
+| `lark-long-sheet-preview` | 01:10:47 | Model reply accepted by the validator | Answered, `supported` | 1 | Lark guide page 1 | 9.3 |
+| `lark-x17` | 01:11:33 | Model reply accepted by the validator | Answered, `supported` | 1 | Lark guide page 2 | 6.7 |
+| `lark-tray-depth` | 01:11:56 | Model abstained | Insufficient evidence, `missing_evidence` | 0 | None | 3.6 |
+
+Four earlier attempts between 01:09:05 and 01:10:07 received HTTP 429 from OpenRouter. Their cause is unknown because the function did not yet log it. It now writes a short provider reason to its private log. The quota counter recorded all seven attempts. With the live switch off, model examples returned `live_disabled` and used no quota.
+
+**Space cutover and rollback**
+
+The reviewed package was published as Space revision `78b3f6ab3bd092d406852dbfa5055ae2fa31bc38`, and all 33 files matched. Hugging Face then refused CPU Basic with HTTP 402, because this account needs a PRO subscription to move the Space to `cpu-basic`. On ZeroGPU the new package stopped with `No @spaces.GPU function detected during startup`. The verified Phase 10 files and `REPAIR_MODE=live` were restored as revision `935a615fce3c62b54b7cbf6cc5a24b698be2fa08`. All 32 files matched, and `/healthz` returned `ready/live` 60 seconds after the rollback started. The public demo was unavailable for a few minutes. The live switch was then turned off.
